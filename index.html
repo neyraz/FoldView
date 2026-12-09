@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StructView</title>
+<meta name="claude:search" content="StructView is a protein structure figure maker that runs in the browser. You fetch a single-protein model from AlphaFold DB, or open AlphaFold Server and ColabFold prediction files, then name and colour each chain, style the surface with soft shadows, check pLDDT, PAE and ipTM confidence, highlight residues and save a PNG. It looks like a white lab bench with a large 3D viewer beside a column of controls, similar to ChimeraX or the Mol* viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/molstar@5.13.1/build/viewer/molstar.css">
+<style>
+/* VOICE  work tool for making figures: calm, exact, plain words for a beginner
+   IDEA   a bench-top structure station: the molecule on a white plate, controls in a notebook margin
+   PICTURE the live Mol* viewer filling the right side; the PAE map as the second picture in the margin
+   COLOUR white ground, ink #111, concrete #e6e6e1 planes, safety yellow #ffe600 for the one main action; night #1a1a19
+   TYPE   Hanken Grotesk 700 for titles, 400/500 for text
+   LAYOUT laptop: slim top bar, 370px control column left, viewer right; phone: title, viewer (58svh), controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#5b5b57,#a8a8a2);--plane:light-dark(#f1f1ed,#242423);--line:light-dark(#d8d8d4,#3a3a38);--accent:#ffe600;--accentInk:#111;--warn:light-dark(#b3261e,#ff8a80);--good:light-dark(#1d6b3a,#7fd69a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:minmax(300px,370px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100%}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px max(16px,2vw);border-bottom:1px solid var(--line)}
+.top h1{margin:0;font-size:22px;line-height:1.05;letter-spacing:-.02em;font-weight:700;display:flex;align-items:center;gap:9px}
+.top h1 svg{flex:none}
+.top p{margin:0;color:var(--mute);font-size:14px}
+.side{overflow-y:auto;border-right:1px solid var(--line);padding:0 0 40px}
+.stage{position:relative;background:#fff;overflow:hidden}
+#mol{position:absolute;inset:0}
+@media(max-width:860px){.app{display:flex;flex-direction:column;height:auto;min-height:100%}.stage{height:58svh;min-height:340px;order:2;border-bottom:1px solid var(--line)}.side{order:3;border-right:0;overflow:visible}.top{order:1}}
+</style>
+<div class="app">
+<header class="top">
+  <h1><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="9" cy="10" r="7" fill="#F5A65B"/><circle cx="17" cy="9" r="6" fill="#9DD3EA"/><circle cx="12" cy="18" r="6.5" fill="#8FC98A"/></svg>StructView</h1>
+  <p>Protein structure figures from AlphaFold, with their confidence scores.</p>
+</header>
+
+<style>
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:3}
+.tabs button{border:0;background:none;padding:13px 8px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;min-height:46px}
+.tabs button[aria-selected=true]{border-bottom-color:var(--ink)}
+.tabs button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #2f6fd6;outline-offset:2px}
+.sec{padding:16px max(16px,1.4vw);border-bottom:1px solid var(--line)}
+.sec h2{margin:0 0 10px;font-size:16px;font-weight:700;letter-spacing:-.01em;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sec h2 small{font-weight:500;color:var(--mute);font-size:13px}
+.hint{color:var(--mute);font-size:13px;margin:6px 0 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.field{display:grid;gap:4px;margin:0 0 10px}
+.field>span{font-size:13px;color:var(--mute)}
+input[type=text],input[type=number],input[type=search],select{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:6px 10px;font-size:16px;width:100%}
+input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-radius:6px;padding:2px;background:var(--bg);cursor:pointer;flex:none}
+.btn{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--plane);padding:6px 14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.main{background:var(--accent);color:var(--accentInk);border-color:#d9c400}
+.btn.small{min-height:32px;padding:3px 10px;font-size:13px}
+.btn[disabled]{opacity:.45;cursor:default}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:8px 4px;min-height:38px;cursor:pointer;font-size:13px;font-weight:500;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.msg{font-size:13px;padding:8px 10px;border-radius:6px;background:var(--plane);margin:10px 0 0}
+.msg.err{color:var(--warn)}
+.msg:empty{display:none}
+.drop{border:1.5px dashed var(--mute);border-radius:8px;padding:16px;text-align:center;background:var(--plane)}
+.drop.over{border-color:var(--ink);background:color-mix(in srgb,var(--accent) 25%,var(--plane))}
+.drop p{margin:0 0 10px}
+.results{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.results button{width:100%;text-align:left;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:8px 10px;cursor:pointer;display:grid;gap:1px}
+.results button:hover{border-color:var(--ink)}
+.results b{font-weight:600}
+.results span{font-size:13px;color:var(--mute)}
+.hidden{display:none!important}
+</style>
+<aside class="side" id="side">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabFetch" aria-selected="true" aria-controls="paneFetch">Fetch</button>
+    <button role="tab" id="tabOpen" aria-selected="false" aria-controls="paneOpen">Open my prediction</button>
+  </div>
+
+  <section class="sec" id="paneFetch" role="tabpanel">
+    <form id="fetchForm" class="field" autocomplete="off">
+      <span>UniProt accession, or gene name + organism</span>
+      <div class="row" style="flex-wrap:nowrap"><input type="search" id="q" value="P0A6F5" aria-label="Search AlphaFold DB"><button class="btn main" type="submit">Fetch</button></div>
+    </form>
+    <p class="hint">Example: <code>P0A6F5</code> (GroEL, E. coli) or <code>tsaE Agrobacterium</code>. Models come from AlphaFold DB, which holds single proteins only. For a complex, run <a href="https://alphafoldserver.com" target="_blank" rel="noopener">AlphaFold Server</a> and open the result in the other tab.</p>
+    <div class="msg" id="fetchMsg"></div>
+    <ul class="results" id="results"></ul>
+  </section>
+
+  <section class="sec hidden" id="paneOpen" role="tabpanel">
+    <div class="drop" id="drop">
+      <p><b>Drop your results here</b><br><span class="hint">AlphaFold Server .zip, a ColabFold folder, or .cif / .pdb with their .json files</span></p>
+      <div class="row" style="justify-content:center">
+        <button class="btn main" type="button" id="pickFiles">Choose files</button><input type="file" id="fileIn" class="hidden" multiple accept=".zip,.cif,.mmcif,.pdb,.ent,.json">
+        <button class="btn" type="button" id="pickDir">Choose folder</button><input type="file" id="dirIn" class="hidden" webkitdirectory multiple>
+      </div>
+    </div>
+    <p class="hint">Read in your browser only, nothing is uploaded. Recognised: AlphaFold Server (<code>fold_*_model_0.cif</code> + <code>summary_confidences</code> + <code>full_data</code>), local AlphaFold 3 (<code>model.cif</code> + <code>confidences.json</code>), ColabFold (<code>*_rank_001_*.pdb</code> + <code>*_scores_rank_001_*.json</code>).</p>
+    <label class="field hidden" id="modelPick"><span>Model</span><select id="modelSel"></select></label>
+    <div class="msg" id="openMsg"></div>
+  </section>
+
+  <div id="tools" class="hidden">
+  <style>
+  .info h3{margin:0;font-size:20px;line-height:1.15;letter-spacing:-.02em}
+  .info .src{color:var(--mute);font-size:13px;margin:3px 0 0}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px;margin:12px 0 0}
+  .tile{background:var(--plane);border-radius:8px;padding:9px 10px}
+  .tile b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .tile span{font-size:12.5px;color:var(--mute)}
+  .verdict{margin:10px 0 0;font-size:14px;padding-left:10px;border-left:4px solid var(--line)}
+  .verdict.good{border-color:#1d8a4a}.verdict.mid{border-color:#e0b400}.verdict.bad{border-color:#d9452b}
+  .ctable{width:100%;border-collapse:collapse;font-size:14px}
+  .ctable td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:middle}
+  .ctable tr:first-child td{border-top:0}
+  .ctable .id{font-weight:700;width:22px;text-align:center}
+  .ctable .meta{font-size:12.5px;color:var(--mute);white-space:nowrap;text-align:right}
+  .ctable input[type=text]{min-height:34px;padding:4px 8px}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:baseline}
+  .eye{width:20px;height:20px;accent-color:var(--ink);cursor:pointer}
+  </style>
+  <section class="sec info">
+    <h3 id="title">—</h3>
+    <p class="src" id="src"></p>
+    <div class="tiles" id="tiles"></div>
+    <p class="verdict" id="verdict"></p>
+    <div id="pairWrap" class="hidden" style="margin-top:12px"><p class="hint" style="margin:0 0 4px">ipTM for each pair of chains</p><div style="overflow-x:auto"><table class="ctable" id="pairTable"></table></div></div>
+  </section>
+
+  <section class="sec">
+    <h2>Chains <small>name, colour, show</small></h2>
+    <table class="ctable" id="chainTable"></table>
+    <p class="hint">Names are remembered in this browser for the same sequence.</p>
+  </section>
+
+  <section class="sec">
+    <h2>Look</h2>
+    <div class="field"><span>Style</span><div class="seg" id="segRep"><button data-v="surface" aria-pressed="true">Surface</button><button data-v="cartoon" aria-pressed="false">Cartoon</button><button data-v="both" aria-pressed="false">Both</button><button data-v="spheres" aria-pressed="false">Spheres</button></div></div>
+    <div class="field"><span>Colour by</span><div class="seg" id="segColor"><button data-v="chain" aria-pressed="true">Chain</button><button data-v="plddt" aria-pressed="false">pLDDT confidence</button></div></div>
+    <div class="field"><span>Lighting</span><div class="seg" id="segLight"><button data-v="soft" aria-pressed="true">Soft shadows</button><button data-v="flat" aria-pressed="false">Outlined</button><button data-v="studio" aria-pressed="false">Studio</button></div></div>
+    <p class="hint" id="lightHint">Soft shadows give the ChimeraX-style look. Studio is the most realistic but needs a stronger graphics card.</p>
+    <div class="row" style="margin-top:10px">
+      <label class="row" style="gap:6px"><input type="color" id="bgCol" value="#ffffff"> Background</label>
+      <label class="row" style="gap:6px"><input type="checkbox" class="eye" id="ligOn" checked> Ligands &amp; ions</label>
+      <label class="row" style="gap:6px"><input type="checkbox" class="eye" id="seqOn" checked> Sequence bar</label>
+    </div>
+  </section>
+
+  <style>
+  .hl{display:grid;grid-template-columns:auto minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center;margin:0 0 12px}
+  .hl input[type=number],.hl select{min-height:36px;padding:4px 6px}
+  .hl .lab{grid-column:2/5}
+  .hl .x{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--mute);min-width:32px;min-height:32px}
+  </style>
+  <section class="sec">
+    <h2>Highlight residues <button class="btn small" id="addHl">Add</button></h2>
+    <div id="hlList"></div>
+    <p class="hint" id="hlHint">Colour a stretch of residues, for example a tail at an interface. Hover the structure to read residue numbers.</p>
+  </section>
+
+  <style>
+  .legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;font-size:13px;margin:0 0 10px}
+  .paebox{position:relative;width:100%;aspect-ratio:1/1;max-width:420px}
+  .paebox canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+  .scale{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);margin:8px 0 0;max-width:420px}
+  .scale i{flex:1;height:10px;border-radius:3px;background:linear-gradient(90deg,#0d5e30,#5aa96b 35%,#cde8c9 70%,#ffffff)}
+  #paeRead{min-height:1.5em;font-variant-numeric:tabular-nums}
+  </style>
+  <section class="sec">
+    <h2>Confidence</h2>
+    <div class="legend" id="plddtLegend"></div>
+    <div id="paeWrap">
+      <p class="hint" style="margin:0 0 6px">Predicted aligned error (PAE). Dark green blocks between two chains mean their relative position is trusted.</p>
+      <div class="paebox"><canvas id="pae" aria-label="PAE plot"></canvas></div>
+      <div class="scale"><span>0 Å</span><i></i><span>30 Å</span></div>
+      <p class="hint" id="paeRead">Hover the plot to read values.</p>
+    </div>
+    <p class="hint hidden" id="noPae">No PAE data found. Add the matching .json file to see the PAE plot.</p>
+  </section>
+
+  <section class="sec">
+    <h2>Export image</h2>
+    <div class="row" style="flex-wrap:nowrap">
+      <label class="field" style="flex:1;margin:0"><span>Size</span><select id="exSize"><option value="0">Same as viewer</option><option value="1920x1080">1920 × 1080</option><option value="3000x2000" selected>3000 × 2000 (print)</option><option value="3000x3000">3000 × 3000 square</option></select></label>
+    </div>
+    <div class="row" style="margin:10px 0">
+      <label class="row" style="gap:6px"><input type="checkbox" class="eye" id="exTrans" checked> Transparent background</label>
+      <label class="row" style="gap:6px"><input type="checkbox" class="eye" id="exLegend"> Add chain names</label>
+    </div>
+    <div class="row"><button class="btn main" id="savePng">Save PNG</button><button class="btn" id="copyPng">Copy image</button></div>
+    <div class="msg" id="exMsg"></div>
+  </section>
+  </div>
+</aside>
+
+<style>
+.empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#111;z-index:2;background:#fff}
+.empty svg{width:min(340px,70%);height:auto}
+.empty h2{font-size:clamp(22px,3vw,32px);line-height:1.08;letter-spacing:-.02em;margin:14px 0 6px}
+.empty p{margin:0;color:#5b5b57;max-width:40ch}
+.stage.over::after{content:"Drop to open";position:absolute;inset:12px;border:2px dashed #111;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:22px;background:rgba(255,230,0,.18);z-index:5}
+.status{position:absolute;left:12px;top:12px;z-index:4;background:rgba(17,17,17,.86);color:#fff;font-size:13px;padding:6px 10px;border-radius:6px;max-width:calc(100% - 24px)}
+.status:empty{display:none}
+.bar{position:absolute;left:12px;bottom:12px;z-index:4;display:flex;gap:6px;flex-wrap:wrap}
+.bar .btn{background:rgba(255,255,255,.94);color:#111;border-color:#cfcfca}
+.bar .btn.main{background:var(--accent);border-color:#d9c400}
+.msp-state-snapshot-viewport-controls{display:none!important}
+</style>
+<main class="stage" id="stage">
+  <div id="mol"></div>
+  <div class="empty" id="empty">
+    <div>
+      <svg viewBox="0 0 340 220" aria-hidden="true">
+        <defs>
+          <radialGradient id="gO" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#ffd2a3"/><stop offset=".55" stop-color="#F5A65B"/><stop offset="1" stop-color="#c97a32"/></radialGradient>
+          <radialGradient id="gB" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#e3f4fb"/><stop offset=".55" stop-color="#9DD3EA"/><stop offset="1" stop-color="#5f9fbb"/></radialGradient>
+          <radialGradient id="gG" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6efd2"/><stop offset=".55" stop-color="#8FC98A"/><stop offset="1" stop-color="#5a9655"/></radialGradient>
+          <g id="lump"><circle r="22"/><circle cx="20" cy="-8" r="18"/><circle cx="-18" cy="10" r="17"/><circle cx="8" cy="18" r="16"/><circle cx="-6" cy="-20" r="15"/></g>
+        </defs>
+        <ellipse cx="170" cy="204" rx="130" ry="10" fill="#000" opacity=".07"/>
+        <g fill="url(#gG)"><use href="#lump" x="112" y="150"/><use href="#lump" x="150" y="168" transform="rotate(20 150 168)"/><use href="#lump" x="88" y="176"/></g>
+        <g fill="url(#gB)"><use href="#lump" x="222" y="152"/><use href="#lump" x="252" y="172" transform="rotate(-30 252 172)"/><use href="#lump" x="196" y="178"/></g>
+        <g fill="url(#gO)"><use href="#lump" x="168" y="74"/><use href="#lump" x="196" y="92" transform="rotate(40 196 92)"/><use href="#lump" x="144" y="96"/><use href="#lump" x="178" y="118"/></g>
+      </svg>
+      <h2>Fetch a protein, or drop your AlphaFold results here</h2>
+      <p id="emptyNote">Loading the 3D viewer (about 5 MB, first time only)…</p>
+    </div>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="bar hidden" id="bar"><button class="btn small" id="resetView">Reset view</button><button class="btn small main" id="savePng2">Save PNG</button></div>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/molstar@5.13.1/build/viewer/molstar.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PALETTE = ['#F5A65B','#8FC98A','#9DD3EA','#C9A0DC','#F28E8E','#E8D36A','#8FB8DE','#D4A373','#A3C4BC','#B8B8B8'];
+const BINS = [{min:90,c:'#0053D6',l:'Very high (> 90)'},{min:70,c:'#65CBF3',l:'Confident (70–90)'},{min:50,c:'#FFDB13',l:'Low (50–70)'},{min:-1e9,c:'#FF7D45',l:'Very low (< 50)'}];
+const AA = {ALA:'A',ARG:'R',ASN:'N',ASP:'D',CYS:'C',GLN:'Q',GLU:'E',GLY:'G',HIS:'H',ILE:'I',LEU:'L',LYS:'K',MET:'M',PHE:'F',PRO:'P',SER:'S',THR:'T',TRP:'W',TYR:'Y',VAL:'V',MSE:'M',SEP:'S',TPO:'T',PTR:'Y',SEC:'U',PYL:'O'};
+const NUC = {DA:'A',DC:'C',DG:'G',DT:'T',A:'A',C:'C',G:'G',U:'U',DU:'U'};
+const IONS = new Set(['NA','K','MG','CA','ZN','FE','FE2','MN','CU','CU1','CO','NI','CL','BR','IOD','CD','SR','BA','CS','LI','HG']);
+
+const S = {models:[], cur:-1, m:null, chains:[], rep:'surface', colorBy:'chain', light:'soft', bg:'#ffffff', lig:true, hl:[], loaded:false};
+let viewer = null, dl = null;
+
+/* ---------- small helpers ---------- */
+const hexInt = h => parseInt(String(h).replace('#',''), 16) || 0;
+const fmt = (v, d=2) => (v == null || !isFinite(v)) ? '—' : Number(v).toFixed(d);
+const setMsg = (el, text, err) => { el.textContent = text || ''; el.classList.toggle('err', !!err); };
+const status = t => { $('#status').textContent = t || ''; };
+let queue = Promise.resolve();
+const enqueue = f => (queue = queue.then(f).catch(e => { console.error(e); status(''); setMsg($('#openMsg'), 'Something went wrong: ' + (e?.message || e), true); }));
+let tmr = {}; const debounce = (k, f, ms=250) => { clearTimeout(tmr[k]); tmr[k] = setTimeout(f, ms); };
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+
+/* ---------- tabs ---------- */
+function tab(which){
+  for (const [t, p] of [['#tabFetch','#paneFetch'],['#tabOpen','#paneOpen']]) {
+    const on = (t === '#tab' + which); $(t).setAttribute('aria-selected', on); $(p).classList.toggle('hidden', !on);
+  }
+}
+$('#tabFetch').onclick = () => tab('Fetch');
+$('#tabOpen').onclick = () => tab('Open');
+
+/* ---------- zip reading (no library) ---------- */
+async function unzip(buf){
+  const dv = new DataView(buf); let e = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('This .zip file could not be read.');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const td = new TextDecoder(); const out = [];
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const name = td.decode(new Uint8Array(buf, p + 46, nl)); p += 46 + nl + xl + cl;
+    if (name.endsWith('/') || /(^|\/)(__MACOSX|\.)/.test(name)) continue;
+    out.push({ path: name, text: async () => {
+      const start = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true);
+      const raw = new Uint8Array(buf, start, csize);
+      if (method === 0) return td.decode(raw);
+      if (method === 8) return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      throw new Error('Unsupported compression in ' + name);
+    }});
+  }
+  return out;
+}
+/* stored (uncompressed) zip writer, used to hand files to Mol* */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function zipStore(files){
+  const te = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const [name, data] of files) {
+    const nb = te.encode(name), d = typeof data === 'string' ? te.encode(data) : data;
+    let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 255] ^ (c >>> 8); c = (c ^ 0xFFFFFFFF) >>> 0;
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nb.length, true);
+    parts.push(new Uint8Array(h.buffer), nb, d);
+    const x = new DataView(new ArrayBuffer(46)); x.setUint32(0, 0x02014b50, true); x.setUint16(4, 20, true); x.setUint16(6, 20, true); x.setUint32(16, c, true); x.setUint32(20, d.length, true); x.setUint32(24, d.length, true); x.setUint16(28, nb.length, true); x.setUint32(42, off, true);
+    cen.push(new Uint8Array(x.buffer), nb); off += 30 + nb.length + d.length;
+  }
+  const cs = cen.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cs, true); end.setUint32(16, off, true);
+  const all = [...parts, ...cen, new Uint8Array(end.buffer)], out = new Uint8Array(all.reduce((a, b) => a + b.length, 0)); let q = 0;
+  for (const a of all) { out.set(a, q); q += a.length; } return out;
+}
+
+/* ---------- structure parsing ---------- */
+function parseCif(t){
+  const lines = t.split(/\r?\n/); let i = lines.findIndex(l => l.startsWith('_atom_site.'));
+  if (i < 0) throw new Error('No atom coordinates found in this .cif file.');
+  const cols = []; while (i < lines.length && lines[i].startsWith('_atom_site.')) cols.push(lines[i++].trim().slice(11));
+  const ix = n => cols.indexOf(n), g = (a, b) => ix(a) >= 0 ? ix(a) : ix(b);
+  const cG = ix('group_PDB'), cAt = g('auth_atom_id','label_atom_id'), cComp = g('auth_comp_id','label_comp_id'), cCh = g('auth_asym_id','label_asym_id'), cSeq = g('auth_seq_id','label_seq_id'), cB = ix('B_iso_or_equiv'), cMod = ix('pdbx_PDB_model_num');
+  const re = /"[^"]*"|'[^']*'|\S+/g, atoms = []; let model = null;
+  for (; i < lines.length; i++) {
+    const l = lines[i]; if (!l || l[0] === '#' || l.startsWith('loop_') || l[0] === '_' || l.startsWith('data_')) { if (atoms.length) break; else continue; }
+    const tk = l.match(re); if (!tk || tk.length < cols.length) continue;
+    if (cMod >= 0) { if (model == null) model = tk[cMod]; else if (tk[cMod] !== model) break; }
+    const un = s => s.replace(/^["']|["']$/g, '');
+    atoms.push({ het: cG >= 0 && tk[cG] === 'HETATM', atom: un(tk[cAt]), comp: un(tk[cComp]), ch: un(tk[cCh]), seq: parseInt(tk[cSeq]), b: cB >= 0 ? parseFloat(tk[cB]) : NaN });
+  }
+  return atoms;
+}
+function parsePdb(t){
+  const atoms = [];
+  for (const l of t.split(/\r?\n/)) {
+    if (l.startsWith('ENDMDL')) break;
+    const r = l.slice(0, 6); if (r !== 'ATOM  ' && r !== 'HETATM') continue;
+    atoms.push({ het: r === 'HETATM', atom: l.slice(12, 16).trim(), comp: l.slice(17, 20).trim(), ch: l.slice(21, 22).trim() || 'A', seq: parseInt(l.slice(22, 26)), b: parseFloat(l.slice(60, 66)) });
+  }
+  if (!atoms.length) throw new Error('No atom coordinates found in this .pdb file.');
+  return atoms;
+}
+function buildChains(atoms){
+  const map = new Map();
+  for (const a of atoms) {
+    let c = map.get(a.ch); if (!c) { c = { id: a.ch, res: [], rm: new Map(), natoms: 0 }; map.set(a.ch, c); }
+    c.natoms++;
+    let r = c.rm.get(a.seq); if (!r) { r = { n: a.seq, name: a.comp, s: 0, k: 0, key: NaN, natoms: 0 }; c.rm.set(a.seq, r); c.res.push(r); }
+    r.natoms++;
+    if (isFinite(a.b)) { r.s += a.b; r.k++; if (a.atom === 'CA' || a.atom === "C1'") r.key = a.b; }
+  }
+  const chains = [...map.values()];
+  let mx = 0;
+  for (const c of chains) {
+    for (const r of c.res) { r.p = isFinite(r.key) ? r.key : (r.k ? r.s / r.k : NaN); if (r.p > mx) mx = r.p; }
+    const nAA = c.res.filter(r => AA[r.name]).length, nNuc = c.res.filter(r => NUC[r.name]).length;
+    if (nAA && nAA >= nNuc) c.type = 'protein';
+    else if (nNuc) c.type = c.res.some(r => /^D[ACGTU]$/.test(r.name)) ? 'DNA' : 'RNA';
+    else c.type = c.res.every(r => r.natoms === 1 && IONS.has(r.name.toUpperCase())) ? 'ion' : 'ligand';
+    c.poly = ['protein','DNA','RNA'].includes(c.type);
+    c.seq = c.poly ? c.res.map(r => AA[r.name] || NUC[r.name] || 'X').join('') : c.res.map(r => r.name).join(' ');
+    delete c.rm;
+  }
+  if (mx > 0 && mx <= 1.0001) for (const c of chains) for (const r of c.res) r.p *= 100;
+  return chains;
+}
+
+/* ---------- confidence parsing ---------- */
+function readPae(o){
+  if (!o) return null;
+  const x = Array.isArray(o) ? o[0] : o; let m = x && (x.pae || x.predicted_aligned_error);
+  if (Array.isArray(m) && Array.isArray(m[0])) {
+    const n = m.length, a = new Float32Array(n * n);
+    for (let i = 0; i < n; i++) { const row = m[i]; for (let j = 0; j < n; j++) a[i * n + j] = row[j]; }
+    return { n, a };
+  }
+  if (x && x.distance && x.residue1) {
+    const n = Math.max(...x.residue1), a = new Float32Array(n * n);
+    for (let k = 0; k < x.distance.length; k++) a[(x.residue1[k] - 1) * n + (x.residue2[k] - 1)] = x.distance[k];
+    return { n, a };
+  }
+  return null;
+}
+function attachConfidence(m, chains){
+  const sum = m.summary || {}, conf = m.conf || {};
+  m.scores = { iptm: sum.iptm ?? conf.iptm, ptm: sum.ptm ?? conf.ptm, rank: sum.ranking_score, disordered: sum.fraction_disordered, clash: sum.has_clash, pairs: sum.chain_pair_iptm };
+  m.pae = readPae(conf) || readPae(m.paeJson);
+  if (!m.pae) return;
+  let tc = conf.token_chain_ids, tr = conf.token_res_ids;
+  if (!(tc && tc.length === m.pae.n)) {
+    const poly = chains.filter(c => c.poly); tc = []; tr = [];
+    for (const c of poly) for (const r of c.res) { tc.push(c.id); tr.push(r.n); }
+    if (tc.length !== m.pae.n) { tc = Array(m.pae.n).fill(poly[0]?.id ?? 'A'); tr = Array.from({ length: m.pae.n }, (_, i) => i + 1); }
+  }
+  m.tokCh = tc; m.tokRes = tr;
+}
+
+/* ---------- gather files into models ---------- */
+async function readJson(f){ try { return JSON.parse(await f.text()); } catch { return null; } }
+function keyOf(path){
+  const low = path.toLowerCase(), base = low.split('/').pop(), dir = low.slice(0, low.length - base.length);
+  let m = base.match(/rank_0*(\d+)/) || base.match(/(?:model|summary_confidences|full_data|confidences|scores|sample)[_-]0*(\d+)/);
+  return { dir, base, idx: m ? +m[1] : null, key: dir + '#' + (m ? +m[1] : '') };
+}
+async function openFiles(list){
+  setMsg($('#openMsg'), ''); tab('Open');
+  const files = [];
+  for (const f of list) {
+    const path = f.path || f.webkitRelativePath || f.name;
+    if (/\.zip$/i.test(path)) { try { files.push(...await unzip(await f.arrayBuffer())); } catch (e) { setMsg($('#openMsg'), e.message, true); } }
+    else files.push({ path, text: () => f.text() });
+  }
+  const structs = [], confs = [], sums = [], paes = [];
+  for (const f of files) {
+    const k = keyOf(f.path); f.k = k;
+    if (/\.(cif|mmcif|pdb|ent)$/.test(k.base)) structs.push(f);
+    else if (k.base.endsWith('.json')) {
+      if (/summary_confidences/.test(k.base)) sums.push(f);
+      else if (/full_data|confidences|scores/.test(k.base)) confs.push(f);
+      else if (/aligned_error|pae/.test(k.base)) paes.push(f);
+      else if (!/job_request|_data\.json$|terms|ranking|msa|config/.test(k.base)) confs.push(f);
+    }
+  }
+  if (!structs.length) { setMsg($('#openMsg'), 'No structure file (.cif or .pdb) found in what you dropped.', true); return; }
+  const pick = (arr, f) => arr.find(x => x.k.key === f.k.key) || arr.find(x => x.k.dir === f.k.dir && x.k.idx == null && f.k.idx == null) || (arr.length === 1 && structs.length === 1 ? arr[0] : null);
+  const models = structs.map(f => ({ file: f, sumF: pick(sums, f), confF: pick(confs, f), paeF: pick(paes, f) || (paes.length === 1 ? paes[0] : null), name: f.path.split('/').pop() }));
+  models.sort((a, b) => (a.file.k.dir > b.file.k.dir ? 1 : a.file.k.dir < b.file.k.dir ? -1 : 0) || ((a.file.k.idx ?? -1) - (b.file.k.idx ?? -1)) || (/unrelaxed/.test(a.name) - /unrelaxed/.test(b.name)));
+  S.models = models;
+  const sel = $('#modelSel');
+  sel.innerHTML = models.map((m, i) => `<option value="${i}">${esc(m.name)}${i === 0 && models.length > 1 ? ' (top ranked)' : ''}</option>`).join('');
+  $('#modelPick').classList.toggle('hidden', models.length < 2);
+  await selectModel(0);
+}
+async function selectModel(i){
+  const m = S.models[i]; if (!m) return; S.cur = i;
+  status('Reading ' + m.name + '…');
+  const text = await m.file.text();
+  const fmtName = /\.(pdb|ent)$/i.test(m.name) ? 'pdb' : 'mmcif';
+  const chains = buildChains(fmtName === 'pdb' ? parsePdb(text) : parseCif(text));
+  const model = { name: m.name, text, format: fmtName, summary: m.sumF ? await readJson(m.sumF) : null, conf: m.confF ? await readJson(m.confF) : null, paeJson: m.paeF ? await readJson(m.paeF) : null };
+  attachConfidence(model, chains);
+  const job = m.name.replace(/^fold_/, '').replace(/(_model_\d+)?\.(cif|mmcif|pdb|ent)$/i, '').replace(/_(un)?relaxed_rank_\d+.*$/i, '');
+  model.title = (/^model$/i.test(job) ? m.file.path.split('/').slice(-2, -1)[0] : job) || m.name; model.source = describeSource(m);
+  await showModel(model, chains);
+}
+function describeSource(m){
+  const n = m.name.toLowerCase();
+  if (/^fold_.*_model_\d/.test(n)) return 'AlphaFold Server (AlphaFold 3) · ' + m.name;
+  if (/rank_\d/.test(n)) return 'ColabFold (AlphaFold 2) · ' + m.name;
+  if (m.confF && /confidences/.test(m.confF.path)) return 'AlphaFold 3 · ' + m.name;
+  return m.name;
+}
+$('#modelSel').onchange = e => enqueue(() => selectModel(+e.target.value));
+
+/* ---------- fetch from AlphaFold DB ---------- */
+const ACC = /^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})$/i;
+const blockedText = 'Could not reach AlphaFold DB. Inside the Claude page viewer web requests are blocked, so Fetch only works in the downloaded StructView.html file. You can also download a model from the AlphaFold DB website and drop it into "Open my prediction". Outside Claude, check your internet connection.';
+async function getJSON(url){
+  let r; try { r = await fetch(url); } catch { const e = new Error(blockedText); e.blocked = true; throw e; }
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('Server answered ' + r.status + ' for ' + url);
+  return r.json();
+}
+$('#fetchForm').onsubmit = ev => { ev.preventDefault(); const q = $('#q').value.trim(); if (q) enqueue(() => doFetch(q)); };
+async function doFetch(q){
+  const msg = $('#fetchMsg'); $('#results').innerHTML = '';
+  try {
+    if (ACC.test(q)) return await loadAfdb(q.toUpperCase());
+    setMsg(msg, 'Searching UniProt…');
+    const url = 'https://rest.uniprot.org/uniprotkb/search?query=' + encodeURIComponent(q) + '&fields=accession,gene_names,organism_name,protein_name,length&size=12&format=json';
+    const j = await getJSON(url); const hits = j?.results || [];
+    if (!hits.length) { setMsg(msg, 'No UniProt entries found for "' + q + '".', true); return; }
+    setMsg(msg, 'Pick a protein to fetch its AlphaFold model:');
+    $('#results').innerHTML = hits.map(h => {
+      const acc = h.primaryAccession, gene = h.genes?.[0]?.geneName?.value || h.genes?.[0]?.orderedLocusNames?.[0]?.value || '';
+      const name = h.proteinDescription?.recommendedName?.fullName?.value || h.proteinDescription?.submissionNames?.[0]?.fullName?.value || '';
+      return `<li><button data-acc="${esc(acc)}"><b>${esc(gene || acc)} · ${esc(name)}</b><span>${esc(h.organism?.scientificName || '')} · ${esc(acc)} · ${esc(h.sequence?.length ?? '?')} aa</span></button></li>`;
+    }).join('');
+  } catch (e) { setMsg(msg, e.message, true); }
+}
+$('#results').onclick = e => { const b = e.target.closest('button[data-acc]'); if (b) enqueue(() => loadAfdb(b.dataset.acc).catch(err => setMsg($('#fetchMsg'), err.message, true))); };
+async function loadAfdb(acc){
+  const msg = $('#fetchMsg'); setMsg(msg, 'Asking AlphaFold DB for ' + acc + '…');
+  const arr = await getJSON('https://alphafold.ebi.ac.uk/api/prediction/' + encodeURIComponent(acc));
+  const e = Array.isArray(arr) ? (arr.find(x => /-F1$/.test(x.entryId || x.modelEntityId || '')) || arr[0]) : null;
+  if (!e) { setMsg(msg, 'AlphaFold DB has no model for ' + acc + '.', true); return; }
+  status('Downloading model…');
+  const url = e.cifUrl || e.pdbUrl; let r;
+  try { r = await fetch(url); } catch { throw new Error(blockedText); }
+  if (!r.ok) throw new Error('Could not download the model file (' + r.status + ').');
+  const text = await r.text();
+  let paeJson = null; if (e.paeDocUrl) { try { paeJson = await getJSON(e.paeDocUrl); } catch {} }
+  const format = /\.pdb$/i.test(url) ? 'pdb' : 'mmcif';
+  const chains = buildChains(format === 'pdb' ? parsePdb(text) : parseCif(text));
+  if (chains.length === 1) chains[0].defName = e.gene || acc;
+  const model = { name: acc, text, format, paeJson, title: (e.gene ? e.gene + ' · ' : '') + (e.uniprotDescription || acc),
+    source: 'AlphaFold DB · ' + (e.organismScientificName || '') + ' · ' + acc + (e.latestVersion ? ' · v' + e.latestVersion : ''), afdb: acc };
+  attachConfidence(model, chains);
+  setMsg(msg, 'Loaded ' + acc + '. ');
+  msg.insertAdjacentHTML('beforeend', `<a href="https://alphafold.ebi.ac.uk/entry/${esc(acc)}" target="_blank" rel="noopener">AlphaFold DB page</a> · <a href="https://www.uniprot.org/uniprotkb/${esc(acc)}/entry" target="_blank" rel="noopener">UniProt</a>`);
+  S.models = []; $('#modelPick').classList.add('hidden');
+  await showModel(model, chains);
+}
+
+/* ---------- show a model: side panels + 3D ---------- */
+async function showModel(model, chains){
+  S.m = model; S.hl = [];
+  chains.forEach((c, i) => {
+    const saved = store.get('sv-chain:' + hash(c.seq));
+    c.color = saved?.color || PALETTE[i % PALETTE.length];
+    c.name = saved?.name || c.defName || (c.poly ? 'Chain ' + c.id : c.res[0]?.name || c.id);
+    c.visible = true;
+    const ps = c.res.map(r => r.p).filter(isFinite); c.plddt = ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : NaN;
+  });
+  S.chains = chains;
+  const polyRes = chains.filter(c => c.poly).flatMap(c => c.res).map(r => r.p).filter(isFinite);
+  S.hasPlddt = polyRes.length > 0 && Math.max(...polyRes) - Math.min(...polyRes) > 0.01 && Math.max(...polyRes) <= 100.5;
+  model.meanPlddt = S.hasPlddt ? polyRes.reduce((a, b) => a + b, 0) / polyRes.length : NaN;
+  $('#tools').classList.remove('hidden'); $('#bar').classList.remove('hidden');
+  renderInfo(); renderChains(); renderHl(); renderLegend(); drawPae();
+  await loadStructure(false);
+}
+function renderInfo(){
+  const m = S.m, sc = m.scores || {}, nPoly = S.chains.filter(c => c.poly).length;
+  $('#title').textContent = m.title; $('#src').textContent = m.source;
+  const tiles = [];
+  if (sc.iptm != null) tiles.push(['ipTM', fmt(sc.iptm), 'interface']);
+  if (sc.ptm != null) tiles.push(['pTM', fmt(sc.ptm), 'overall fold']);
+  if (isFinite(m.meanPlddt)) tiles.push(['pLDDT', fmt(m.meanPlddt, 1), 'mean, 0–100']);
+  if (sc.rank != null) tiles.push(['Rank score', fmt(sc.rank), 'AlphaFold 3']);
+  $('#tiles').innerHTML = tiles.map(t => `<div class="tile"><span>${t[0]}</span><b>${t[1]}</b><span>${t[2]}</span></div>`).join('');
+  const v = $('#verdict'); let cls = '', txt = '';
+  if (sc.iptm != null) {
+    if (sc.iptm >= 0.8) { cls = 'good'; txt = 'ipTM above 0.8: the chains are placed confidently relative to each other.'; }
+    else if (sc.iptm >= 0.6) { cls = 'mid'; txt = 'ipTM 0.6–0.8 is a grey zone: the interface may or may not be right. Check the PAE blocks between chains.'; }
+    else { cls = 'bad'; txt = 'ipTM below 0.6: the interface is probably not reliable.'; }
+  } else if (isFinite(m.meanPlddt)) {
+    const b = BINS.find(b => m.meanPlddt > b.min); cls = m.meanPlddt > 70 ? 'good' : m.meanPlddt > 50 ? 'mid' : 'bad';
+    txt = 'Mean pLDDT is ' + b.l.toLowerCase().replace(/ \(.*/, '') + '.' + (nPoly === 1 ? ' Single protein, so ipTM does not apply.' : ' No ipTM found; add the scores .json file to see it.');
+  }
+  if (sc.clash) txt += ' Warning: AlphaFold reports clashes in this model.';
+  if (sc.disordered > 0.3) txt += ' About ' + Math.round(sc.disordered * 100) + '% of it is predicted disordered.';
+  v.className = 'verdict ' + cls; v.textContent = txt; v.classList.toggle('hidden', !txt);
+  const pairs = sc.pairs, ids = S.m.tokCh ? [...new Set(S.m.tokCh)] : S.chains.map(c => c.id);
+  if (Array.isArray(pairs) && pairs.length > 1) {
+    const lab = i => ids[i] ?? String.fromCharCode(65 + i);
+    const cell = v => { const t = Math.max(0, Math.min(1, v)); return `<td style="text-align:center;font-variant-numeric:tabular-nums;background:color-mix(in srgb,#1d8a4a ${Math.round(t * 70)}%,transparent);color:${t > 0.6 ? '#fff' : 'inherit'}">${fmt(v)}</td>`; };
+    $('#pairTable').innerHTML = `<tr><td></td>${pairs.map((_, j) => `<td class="id">${esc(lab(j))}</td>`).join('')}</tr>` + pairs.map((row, i) => `<tr><td class="id">${esc(lab(i))}</td>${row.map(cell).join('')}</tr>`).join('');
+    $('#pairWrap').classList.remove('hidden');
+  } else $('#pairWrap').classList.add('hidden');
+}
+function renderChains(){
+  $('#chainTable').innerHTML = S.chains.map((c, i) => `<tr>
+    <td class="id">${esc(c.id)}</td>
+    <td style="width:44px"><input type="color" data-i="${i}" data-k="color" value="${esc(c.color)}" aria-label="Colour of chain ${esc(c.id)}"></td>
+    <td><input type="text" data-i="${i}" data-k="name" value="${esc(c.name)}" aria-label="Name of chain ${esc(c.id)}"></td>
+    <td class="meta">${c.poly ? c.res.length + ' aa' : esc(c.type)}${isFinite(c.plddt) && c.poly ? `<br><span class="dot" style="background:${BINS.find(b => c.plddt > b.min).c}"></span>${fmt(c.plddt, 0)}` : ''}</td>
+    <td style="width:28px"><input type="checkbox" class="eye" data-i="${i}" data-k="visible" ${c.visible ? 'checked' : ''} aria-label="Show chain ${esc(c.id)}"></td></tr>`).join('');
+}
+$('#chainTable').addEventListener('input', e => {
+  const el = e.target, c = S.chains[+el.dataset.i]; if (!c) return;
+  if (el.dataset.k === 'color') { c.color = el.value; debounce('col', () => enqueue(applyColors), 120); drawPae(); }
+  if (el.dataset.k === 'name') { c.name = el.value; renderHlOptions(); }
+  if (el.dataset.k === 'visible') { c.visible = el.checked; enqueue(() => loadStructure(true)); return; }
+  store.set('sv-chain:' + hash(c.seq), { name: c.name, color: c.color });
+});
+function renderLegend(){
+  $('#plddtLegend').innerHTML = S.hasPlddt ? BINS.map(b => `<span><span class="dot" style="background:${b.c}"></span>${b.l}</span>`).join('') : '<span class="hint" style="grid-column:1/-1;margin:0">No pLDDT values in this file.</span>';
+  $('#segColor').querySelector('[data-v=plddt]').disabled = !S.hasPlddt;
+  if (!S.hasPlddt && S.colorBy === 'plddt') setSeg('#segColor', 'chain');
+}
+
+/* ---------- highlights ---------- */
+function renderHlOptions(){
+  for (const sel of document.querySelectorAll('#hlList select')) {
+    const v = sel.value; sel.innerHTML = S.chains.filter(c => c.poly).map(c => `<option value="${esc(c.id)}">${esc(c.id)}: ${esc(c.name)}</option>`).join(''); sel.value = v;
+  }
+}
+function renderHl(){
+  $('#hlList').innerHTML = S.hl.map((h, i) => `<div class="hl" data-i="${i}">
+    <input type="color" data-k="color" value="${esc(h.color)}" aria-label="Highlight colour">
+    <select data-k="ch" aria-label="Chain"></select>
+    <input type="number" data-k="from" value="${h.from}" aria-label="From residue">
+    <input type="number" data-k="to" value="${h.to}" aria-label="To residue">
+    <button class="x" data-k="del" aria-label="Remove highlight">×</button>
+    <input type="text" class="lab" data-k="label" value="${esc(h.label)}" placeholder="Label for the legend (optional)" aria-label="Highlight label"></div>`).join('');
+  renderHlOptions();
+  document.querySelectorAll('#hlList .hl').forEach((row, i) => { row.querySelector('select').value = S.hl[i].ch; });
+}
+$('#addHl').onclick = () => {
+  const c = S.chains.find(c => c.poly); if (!c) return;
+  const last = c.res[c.res.length - 1].n;
+  S.hl.push({ ch: c.id, from: Math.max(c.res[0].n, last - 8), to: last, color: '#d62728', label: '' });
+  renderHl(); enqueue(applyColors);
+};
+$('#hlList').addEventListener('input', e => {
+  const row = e.target.closest('.hl'); if (!row) return; const h = S.hl[+row.dataset.i], k = e.target.dataset.k;
+  if (k === 'from' || k === 'to') h[k] = parseInt(e.target.value); else h[k] = e.target.value;
+  if (k !== 'label') debounce('hl', () => enqueue(applyColors), 200);
+});
+$('#hlList').addEventListener('click', e => {
+  if (e.target.dataset.k !== 'del') return; const row = e.target.closest('.hl');
+  S.hl.splice(+row.dataset.i, 1); renderHl(); enqueue(applyColors);
+});
+
+/* ---------- PAE plot ---------- */
+const paeCv = $('#pae');
+function paeColor(v){
+  const stops = [[0,[13,94,48]],[10,[90,169,107]],[20,[205,232,201]],[30,[255,255,255]]];
+  v = Math.max(0, Math.min(30, v)); let k = 0; while (k < stops.length - 2 && v > stops[k + 1][0]) k++;
+  const [a, ca] = stops[k], [b, cb] = stops[k + 1], t = (v - a) / (b - a);
+  return [0,1,2].map(i => Math.round(ca[i] + (cb[i] - ca[i]) * t));
+}
+let paeImg = null;
+function drawPae(){
+  const has = !!S.m?.pae; $('#paeWrap').classList.toggle('hidden', !has); $('#noPae').classList.toggle('hidden', has || !S.m);
+  if (!has) return;
+  const { n, a } = S.m.pae;
+  if (!paeImg || paeImg.src !== a) {
+    const off = document.createElement('canvas'); off.width = n; off.height = n; const cx = off.getContext('2d'), im = cx.createImageData(n, n);
+    for (let i = 0; i < n * n; i++) { const c = paeColor(a[i]); im.data.set([c[0], c[1], c[2], 255], i * 4); }
+    cx.putImageData(im, 0, 0); paeImg = { src: a, cv: off };
+  }
+  const W = paeCv.clientWidth, dpr = window.devicePixelRatio || 1; if (!W) return;
+  paeCv.width = W * dpr; paeCv.height = W * dpr;
+  const g = paeCv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, W);
+  const M = 14, P = W - M - 2; paeGeom = { M, P, n };
+  g.imageSmoothingEnabled = n > P; g.drawImage(paeImg.cv, M, M, P, P);
+  const tc = S.m.tokCh, cols = Object.fromEntries(S.chains.map(c => [c.id, c.color]));
+  let s = 0; g.font = '600 10px "Hanken Grotesk", Arial, sans-serif'; g.textBaseline = 'middle';
+  for (let i = 1; i <= n; i++) {
+    if (i === n || tc[i] !== tc[s]) {
+      const x0 = M + s / n * P, x1 = M + i / n * P;
+      g.fillStyle = cols[tc[s]] || '#999'; g.fillRect(x0, 2, x1 - x0, 8); g.fillRect(2, x0, 8, x1 - x0);
+      if (i < n) { g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x1, M); g.lineTo(x1, M + P); g.moveTo(M, x1); g.lineTo(M + P, x1); g.stroke(); }
+      s = i;
+    }
+  }
+}
+let paeGeom = null;
+paeCv.addEventListener('mousemove', e => {
+  if (!paeGeom || !S.m?.pae) return; const r = paeCv.getBoundingClientRect(), { M, P, n } = paeGeom;
+  const j = Math.floor((e.clientX - r.left - M) / P * n), i = Math.floor((e.clientY - r.top - M) / P * n);
+  if (i < 0 || j < 0 || i >= n || j >= n) { $('#paeRead').textContent = 'Hover the plot to read values.'; return; }
+  const nm = id => (S.chains.find(c => c.id === id)?.name || id);
+  $('#paeRead').textContent = `Aligned ${nm(S.m.tokCh[i])} ${S.m.tokRes[i]}, scored ${nm(S.m.tokCh[j])} ${S.m.tokRes[j]}: ${fmt(S.m.pae.a[i * n + j], 1)} Å`;
+});
+const paeRO = new ResizeObserver(() => drawPae()); paeRO.observe(paeCv);
+
+/* ---------- Mol* viewer ---------- */
+async function initViewer(){
+  if (!window.molstar) { $('#emptyNote').textContent = 'The 3D viewer could not load. It comes from cdn.jsdelivr.net, so this needs an internet connection. Scores and the PAE plot still work.'; return; }
+  try {
+    const PC = molstar.lib?.plugin?.PluginConfig, cfg = [];
+    if (PC?.Viewport?.ShowIllumination) cfg.push([PC.Viewport.ShowIllumination, false]);
+    if (PC?.Viewport?.ShowXR) cfg.push([PC.Viewport.ShowXR, 'never']);
+    viewer = await molstar.Viewer.create('mol', { layoutIsExpanded: false, layoutShowControls: true, layoutControlsDisplay: 'landscape', collapseRightPanel: true, layoutShowRemoteState: false, layoutShowSequence: true, layoutShowLog: false, layoutShowLeftPanel: false, collapseLeftPanel: true,
+      viewportShowExpand: false, viewportShowSelectionMode: false, viewportShowAnimation: false, viewportShowTrajectoryControls: false, viewportShowScreenshotControls: false, viewportShowSettings: false, viewportShowControls: false, viewportShowToggleFullscreen: false,
+      viewportBackgroundColor: 'white', pdbProvider: 'rcsb', config: cfg });
+    $('#emptyNote').textContent = 'Use Fetch on the left, or drop an AlphaFold Server .zip or ColabFold files anywhere on this page.';
+  } catch (e) { console.error(e); viewer = null; $('#emptyNote').textContent = 'This browser cannot show 3D graphics (WebGL is off). Scores and the PAE plot still work.'; }
+}
+const viewerReady = initViewer();
+
+const PROP = n => ({ head: { name: 'structure-query.atom-property.macromolecular.' + n } });
+const F = (n, ...a) => ({ head: { name: n }, args: a });
+const chainEq = id => F('core.rel.eq', PROP('auth_asym_id'), id);
+const selChain = id => ({ name: 'expression', params: { head: { name: 'structure-query.generator.atom-groups' }, args: { 'chain-test': chainEq(id) } } });
+function selRanges(rs){
+  const t = rs.map(r => F('core.logic.and', chainEq(r.ch), F('core.rel.gre', PROP('auth_seq_id'), r.b), F('core.rel.lte', PROP('auth_seq_id'), r.e)));
+  return { name: 'expression', params: { head: { name: 'structure-query.generator.atom-groups' }, args: { 'residue-test': t.length === 1 ? t[0] : F('core.logic.or', ...t) } } };
+}
+const layer = (hex, sel) => ({ theme: { name: 'uniform', params: { value: hexInt(hex), saturation: 0, lightness: 0 } }, selection: sel });
+function colorTheme(){
+  const layers = [];
+  if (S.colorBy === 'plddt' && S.hasPlddt) {
+    for (const bin of BINS) {
+      const rs = [];
+      for (const c of S.chains) {
+        if (!c.poly) continue; let run = null;
+        for (const r of c.res) {
+          const inBin = isFinite(r.p) && r.p > bin.min && (bin === BINS[0] || r.p <= BINS[BINS.indexOf(bin) - 1].min);
+          if (inBin) { if (run && r.n === run.e + 1) run.e = r.n; else { run = { ch: c.id, b: r.n, e: r.n }; rs.push(run); } } else run = null;
+        }
+      }
+      if (rs.length) layers.push(layer(bin.c, selRanges(rs)));
+    }
+    for (const c of S.chains) if (!c.poly) layers.push(layer(c.color, selChain(c.id)));
+  } else for (const c of S.chains) layers.push(layer(c.color, selChain(c.id)));
+  for (const h of S.hl) if (h.ch && isFinite(h.from) && isFinite(h.to)) layers.push(layer(h.color, selRanges([{ ch: h.ch, b: Math.min(h.from, h.to), e: Math.max(h.from, h.to) }])));
+  return { name: 'mvs-multilayer', params: { layers, background: 0xbbbbbb } };
+}
+async function applyColors(){
+  if (!viewer || !S.loaded) return;
+  const pl = viewer.plugin, th = colorTheme(), b = pl.build(); let n = 0;
+  pl.state.data.cells.forEach((c, ref) => {
+    if (c.transform.transformer.id === 'ms-plugin.structure-representation-3d' && c.transform.params?.type?.name !== 'mvs-custom-label') { b.to(ref).update({ ...c.transform.params, colorTheme: th }); n++; }
+  });
+  if (n) await b.commit();
+}
+function applyLight(){
+  const c = viewer?.plugin?.canvas3d; if (!c) return;
+  const occ = { name: 'on', params: { samples: 32, multiScale: { name: 'on', params: { levels: [{ radius: 2, bias: 1 }, { radius: 5, bias: 1 }, { radius: 8, bias: 1 }, { radius: 11, bias: 1 }], nearThreshold: 10, farThreshold: 1500 } }, radius: 5, bias: 1, blurKernelSize: 11, blurDepthBias: 0.5, resolutionScale: 1, color: 0x000000, transparentThreshold: 0.4 } };
+  const off = { name: 'off', params: {} }, bg = hexInt(S.bg), light = i => [{ inclination: 150, azimuth: 320, color: 0xffffff, intensity: i }];
+  const base = { camera: { helper: { axes: off } } };
+  try {
+    if (S.light === 'soft') c.setProps({ ...base, illumination: { enabled: false }, renderer: { backgroundColor: bg, ambientIntensity: 0.5, light: light(0.55) }, postprocessing: { occlusion: occ, outline: off, shadow: off } });
+    else if (S.light === 'flat') c.setProps({ ...base, illumination: { enabled: false }, renderer: { backgroundColor: bg, ambientIntensity: 0.85, light: light(0.25) }, postprocessing: { occlusion: { name: 'on', params: { ...occ.params, multiScale: off } }, outline: { name: 'on', params: { scale: 1, threshold: 0.33, color: 0x1a1a1a, includeTransparent: true } }, shadow: off } });
+    else c.setProps({ ...base, illumination: { enabled: true }, renderer: { backgroundColor: bg, ambientIntensity: 0.4, light: light(0.6) }, postprocessing: { occlusion: occ, outline: off, shadow: off } });
+  } catch (e) { console.warn('lighting', e); }
+  $('#stage').style.background = S.bg;
+}
+async function loadStructure(keepCamera){
+  await viewerReady;
+  if (!viewer) { status(''); return; }
+  status('Building the 3D model…');
+  const m = S.m, ext = m.format === 'pdb' ? 'pdb' : 'cif';
+  const b = molstar.PluginExtensions.mvs.createBuilder();
+  const s = b.download({ url: 'model.' + ext }).parse({ format: m.format }).modelStructure();
+  const poly = S.chains.filter(c => c.poly && c.visible).map(c => ({ auth_asym_id: c.id }));
+  if (poly.length) {
+    const comp = s.component({ selector: poly });
+    if (S.rep === 'surface') comp.representation({ type: 'surface' });
+    else if (S.rep === 'cartoon') comp.representation({ type: 'cartoon' });
+    else if (S.rep === 'spheres') comp.representation({ type: 'spacefill' });
+    else { comp.representation({ type: 'cartoon' }); comp.representation({ type: 'surface' }).opacity({ opacity: 0.32 }); }
+  }
+  const ligs = S.chains.filter(c => !c.poly && c.visible).map(c => ({ auth_asym_id: c.id }));
+  if (S.lig && ligs.length) s.component({ selector: ligs }).representation({ type: 'ball_and_stick' });
+  b.canvas({ background_color: S.bg });
+  const z = zipStore([['index.mvsj', JSON.stringify(b.getState())], ['model.' + ext, m.text]]);
+  await viewer.loadMvsData(z, 'mvsx', { keepCamera: !!keepCamera });
+  S.loaded = true; applyLight(); await applyColors();
+  setSeq($('#seqOn').checked);
+  $('#empty').classList.add('hidden'); status('');
+}
+function setSeq(on){ try { viewer?.plugin?.layout?.setProps({ showControls: true, regionState: { ...viewer.plugin.layout.state.regionState, left: 'hidden', right: 'hidden', bottom: 'hidden', top: on ? 'full' : 'hidden' } }); } catch (e) { console.warn(e); } }
+
+/* ---------- look controls ---------- */
+function setSeg(id, v){ for (const b of document.querySelectorAll(id + ' button')) b.setAttribute('aria-pressed', b.dataset.v === v); }
+function seg(id, key, after){
+  $(id).onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S[key] = b.dataset.v; setSeg(id, b.dataset.v); after(); };
+}
+seg('#segRep', 'rep', () => S.m && enqueue(() => loadStructure(true)));
+seg('#segColor', 'colorBy', () => enqueue(applyColors));
+seg('#segLight', 'light', () => { applyLight(); $('#lightHint').textContent = S.light === 'studio' ? 'Studio uses realistic light bouncing. If the view feels slow, switch back to Soft shadows.' : S.light === 'flat' ? 'Outlined gives a flat, illustration-like look with dark edges.' : 'Soft shadows give the ChimeraX-style look. Studio is the most realistic but needs a stronger graphics card.'; });
+$('#bgCol').oninput = e => { S.bg = e.target.value; applyLight(); };
+$('#ligOn').onchange = e => { S.lig = e.target.checked; if (S.m) enqueue(() => loadStructure(true)); };
+$('#seqOn').onchange = e => setSeq(e.target.checked);
+$('#resetView').onclick = () => { try { viewer?.plugin?.managers?.camera?.reset(); } catch {} };
+
+/* ---------- export ---------- */
+async function makeImage(){
+  await viewerReady; if (!viewer || !S.loaded) throw new Error('Load a structure first.');
+  const h = viewer.plugin.helpers.viewportScreenshot, sz = $('#exSize').value, trans = $('#exTrans').checked;
+  const [w, ht] = sz === '0' ? [0, 0] : sz.split('x').map(Number);
+  h.behaviors.values.next({ ...h.values, transparent: trans, axes: { name: 'off', params: {} }, resolution: w ? { name: 'custom', params: { width: w, height: ht } } : { name: 'viewport', params: {} } });
+  const uri = await h.getImageDataUri();
+  const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = uri; });
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const g = cv.getContext('2d');
+  if (!trans) { g.fillStyle = S.bg; g.fillRect(0, 0, cv.width, cv.height); }
+  g.drawImage(img, 0, 0);
+  if ($('#exLegend').checked) {
+    const items = S.chains.filter(c => c.visible && (c.poly || S.lig)).map(c => [c.name, S.colorBy === 'plddt' && c.poly ? null : c.color]).filter(x => x[1]);
+    if (S.colorBy === 'plddt') items.unshift(...BINS.map(b => ['pLDDT ' + b.l.toLowerCase(), b.c]));
+    for (const hl of S.hl) if (hl.label) items.push([hl.label, hl.color]);
+    const fs = Math.round(cv.width / 55), pad = fs * 1.4;
+    const dark = !trans && (() => { const v = hexInt(S.bg); return ((v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) < 128; })();
+    g.font = `600 ${fs}px "Hanken Grotesk", Arial, sans-serif`; g.textBaseline = 'middle';
+    items.forEach(([name, col], i) => { const y = pad + i * fs * 1.6; g.fillStyle = col; g.beginPath(); g.arc(pad + fs * 0.45, y, fs * 0.45, 0, Math.PI * 2); g.fill(); g.fillStyle = dark ? '#fff' : '#111'; g.fillText(name, pad + fs * 1.3, y); });
+  }
+  return new Promise(res => cv.toBlob(res, 'image/png'));
+}
+const fileName = () => (String(S.m?.title || 'structure').replace(/[^A-Za-z0-9 ._-]+/g, ' ').trim().slice(0, 60) || 'structure') + '.png';
+async function savePng(){
+  const msg = $('#exMsg'); setMsg(msg, 'Rendering image…');
+  try {
+    const blob = await makeImage();
+    if (dl) { try { await dl.save({ filename: fileName(), data: blob }); setMsg(msg, 'Saved ' + fileName()); } catch (e) { setMsg(msg, e?.code === 'declined' ? 'Save cancelled.' : 'Could not save: ' + (e?.message || e?.code), e?.code !== 'declined'); } return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName(); document.body.append(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); setMsg(msg, 'Saved ' + fileName());
+  } catch (e) { setMsg(msg, e.message, true); }
+}
+$('#savePng').onclick = savePng; $('#savePng2').onclick = savePng;
+$('#copyPng').onclick = async () => {
+  const msg = $('#exMsg'); setMsg(msg, 'Rendering image…');
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': makeImage() })]); setMsg(msg, 'Copied. Paste it straight into PowerPoint.'); }
+  catch (e) { setMsg(msg, 'Copying images is not allowed here. Use Save PNG instead.', true); }
+};
+if (window.claude?.use) window.claude.use('downloads').then(d => { dl = d; }).catch(() => {});
+
+/* ---------- file input + drag and drop ---------- */
+$('#pickFiles').onclick = () => $('#fileIn').click();
+$('#pickDir').onclick = () => $('#dirIn').click();
+$('#fileIn').onchange = e => { const f = [...e.target.files]; e.target.value = ''; enqueue(() => openFiles(f)); };
+$('#dirIn').onchange = e => { const f = [...e.target.files]; e.target.value = ''; enqueue(() => openFiles(f)); };
+async function entriesToFiles(items){
+  const out = [], walk = async en => {
+    if (en.isFile) { const f = await new Promise((res, rej) => en.file(res, rej)); out.push({ path: en.fullPath.replace(/^\//, ''), name: f.name, text: () => f.text(), arrayBuffer: () => f.arrayBuffer() }); }
+    else if (en.isDirectory) { const rd = en.createReader(); let batch; do { batch = await new Promise((res, rej) => rd.readEntries(res, rej)); for (const x of batch) await walk(x); } while (batch.length); }
+  };
+  for (const it of items) { const en = it.webkitGetAsEntry?.(); if (en) await walk(en); }
+  return out;
+}
+let dragDepth = 0;
+document.addEventListener('dragenter', e => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; dragDepth++; $('#stage').classList.add('over'); $('#drop').classList.add('over'); });
+document.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#stage').classList.remove('over'); $('#drop').classList.remove('over'); } });
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', async e => {
+  e.preventDefault(); dragDepth = 0; $('#stage').classList.remove('over'); $('#drop').classList.remove('over');
+  const items = [...(e.dataTransfer?.items || [])].filter(i => i.kind === 'file');
+  let files = [];
+  try { files = items.length && items[0].webkitGetAsEntry ? await entriesToFiles(items) : [...e.dataTransfer.files]; } catch { files = [...e.dataTransfer.files]; }
+  if (files.length) enqueue(() => openFiles(files));
+});
+
+/* inside the Claude viewer, web requests are blocked: start on the Open tab */
+setTimeout(() => { if (window.claude) { tab('Open'); setMsg($('#fetchMsg'), blockedText, true); } }, 0);
+}
+</script>
+</body>
+</html>
