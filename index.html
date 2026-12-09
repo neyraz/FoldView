@@ -394,18 +394,21 @@ body.has-model .nomodel{display:none!important}
       </div>
     </details>
     <details class="sec" data-k="exmov" open>
-      <summary><h2>Spinning movie</h2><small>MP4 for PowerPoint</small></summary>
+      <summary><h2>Spinning movie</h2><small>for PowerPoint</small></summary>
       <div class="body">
+        <div class="field"><span>Format</span><div class="seg" id="segMovFmt"><button data-v="mp4">MP4 video</button><button data-v="gif">GIF, see-through</button></div></div>
         <div class="grid2">
           <label class="field"><span>Length</span><select id="movLen"><option value="6">6 s</option><option value="8">8 s</option><option value="12">12 s</option><option value="20">20 s</option></select></label>
-          <label class="field"><span>Size</span><select id="movSize"><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080 (HD)</option><option value="3840x2160">3840 × 2160 (4K)</option></select></label>
+          <label class="field" id="gifSizeField"><span>Size</span><select id="gifSize"><option value="s">Small (400 px)</option><option value="m">Medium (600 px)</option><option value="l">Large (900 px)</option></select></label>
+          <label class="field" id="movSizeField"><span>Size</span><select id="movSize"><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080 (HD)</option><option value="3840x2160">3840 × 2160 (4K)</option></select></label>
           <label class="field"><span>Turn around</span><select id="movAxis"><option value="y">Vertical axis</option><option value="x">Horizontal axis</option></select></label>
           <label class="field"><span>Motion</span><select id="movTurn"><option value="full">Full 360° turn</option><option value="rock">Rock back and forth</option></select></label>
         </div>
+        <div class="field"><span id="movBgLab">Background</span><div class="row" style="flex-wrap:nowrap"><select id="movBg"><option value="view">Same as the 3D view</option><option value="white">White</option><option value="black">Black</option><option value="custom">My slide colour</option></select><input type="color" id="movBgCol" aria-label="Slide colour"></div></div>
         <div class="row"><button class="btn main" id="saveMov">Save movie (MP4)</button><button class="btn hidden" id="cancelMov">Cancel</button></div>
         <div class="prog hidden" id="movProg"><i></i></div>
         <div class="msg" id="movMsg"></div>
-        <p class="hint">Uses the current view, colours, labels and lighting. 30 frames per second; in PowerPoint use Insert → Video → This Device.</p>
+        <p class="hint" id="movHint"></p>
       </div>
     </details>
     <details class="sec" data-k="exses" open>
@@ -576,7 +579,7 @@ const TIPS = {
 };
 const MOLSTAR = 'https://cdn.jsdelivr.net/npm/molstar@5.13.1/build/viewer/molstar.js';
 const MP4MUX = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js';
-const DEF = { rep:'surface', colorBy:'chain', lowMode:'show', lowThr:50, light:'soft', fog:false, bgMode:'auto', bgCustom:'#ffffff', lig:true, seq:true, chainLabels:false, hlLabels:false, sticks:true, ifaceSticks:false, palette:'pastel', exSize:'3000x2000', exTrans:true, exTrim:true, legend:'off', legendSize:'m', movLen:'8', movSize:'1920x1080', movAxis:'y', movTurn:'full', cutoff:4, theme:'auto', chainLabSize:1, labBoxes:true, resLabFmt:'short', resLabSize:1, labHl:false, ifaceLines:false, ifaceLabels:false, slab:false, fast:false, side:true, cat:'load' };
+const DEF = { rep:'surface', colorBy:'chain', lowMode:'show', lowThr:50, light:'soft', fog:false, bgMode:'auto', bgCustom:'#ffffff', lig:true, seq:true, chainLabels:false, hlLabels:false, sticks:true, ifaceSticks:false, palette:'pastel', exSize:'3000x2000', exTrans:true, exTrim:true, legend:'off', legendSize:'m', movLen:'8', movSize:'1920x1080', movAxis:'y', movTurn:'full', movFmt:'mp4', movBg:'view', movBgCol:'#ffffff', gifSize:'m', cutoff:4, theme:'auto', chainLabSize:1, labBoxes:true, resLabFmt:'short', resLabSize:1, labHl:false, ifaceLines:false, ifaceLabels:false, slab:false, fast:false, side:true, cat:'load' };
 const LOOK_KEYS = ['rep','colorBy','lowMode','lowThr','light','fog','bgMode','bgCustom','lig','chainLabels','hlLabels','sticks','ifaceSticks','chainLabSize','labBoxes','resLabFmt','resLabSize','labHl','ifaceLines','ifaceLabels'];
 
 /* ================= small helpers ================= */
@@ -1019,7 +1022,8 @@ function renderLook(){
   $('#ifaceLines').checked = SET.ifaceLines; $('#ifaceLabels').checked = SET.ifaceLabels; $('#slabOn').checked = SET.slab; $('#fastOn').checked = SET.fast;
   $('#exSize').value = SET.exSize; $('#exTrans').checked = SET.exTrans; $('#exTrim').checked = SET.exTrim; $('#legendSel').value = SET.legend; $('#legendSize').value = SET.legendSize;
   $('#movLen').value = SET.movLen; $('#movSize').value = SET.movSize; $('#movAxis').value = SET.movAxis; $('#movTurn').value = SET.movTurn;
-  for (const [id, k] of [['#exSize','exSize'],['#legendSel','legend'],['#legendSize','legendSize'],['#movLen','movLen'],['#movSize','movSize'],['#movAxis','movAxis'],['#movTurn','movTurn']]) if (!$(id).value) { SET[k] = DEF[k]; $(id).value = DEF[k]; }
+  $('#gifSize').value = SET.gifSize; $('#movBg').value = SET.movBg; $('#movBgCol').value = SET.movBgCol; renderMovFmt();
+  for (const [id, k] of [['#exSize','exSize'],['#legendSel','legend'],['#legendSize','legendSize'],['#movLen','movLen'],['#movSize','movSize'],['#movAxis','movAxis'],['#movTurn','movTurn'],['#gifSize','gifSize'],['#movBg','movBg']]) if (!$(id).value) { SET[k] = DEF[k]; $(id).value = DEF[k]; }
 }
 const reload = () => S.m && enqueue(() => loadStructure(true));
 const recolor = () => enqueue(applyColors);
@@ -1048,7 +1052,18 @@ $('#resLabFmt').onchange = e => { pushHist(); SET.resLabFmt = e.target.value; sa
 bindChk('#hlLab', 'hlLabels', reload);
 bindChk('#sticksOn', 'sticks', reload);
 bindChk('#ifaceSticks', 'ifaceSticks', reload);
-for (const [id, key] of [['#exSize','exSize'],['#legendSel','legend'],['#legendSize','legendSize'],['#movLen','movLen'],['#movSize','movSize'],['#movAxis','movAxis'],['#movTurn','movTurn']]) $(id).onchange = e => { SET[key] = e.target.value; saveSet(); };
+for (const [id, key] of [['#exSize','exSize'],['#legendSel','legend'],['#legendSize','legendSize'],['#movLen','movLen'],['#movSize','movSize'],['#movAxis','movAxis'],['#movTurn','movTurn'],['#gifSize','gifSize'],['#movBg','movBg']]) $(id).onchange = e => { SET[key] = e.target.value; saveSet(); renderMovFmt(); };
+$('#movBgCol').oninput = e => { SET.movBgCol = e.target.value; SET.movBg = 'custom'; $('#movBg').value = 'custom'; saveSet(); };
+$('#segMovFmt').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; SET.movFmt = b.dataset.v; saveSet(); renderMovFmt(); };
+function renderMovFmt(){
+  const gif = SET.movFmt === 'gif'; setSeg('#segMovFmt', gif ? 'gif' : 'mp4');
+  $('#gifSizeField').classList.toggle('hidden', !gif); $('#movSizeField').classList.toggle('hidden', gif);
+  $('#movBgLab').textContent = gif ? 'Slide colour (the edges blend into it)' : 'Background';
+  $('#movBgCol').classList.toggle('hidden', SET.movBg !== 'custom');
+  $('#saveMov').textContent = gif ? 'Save animated GIF' : 'Save movie (MP4)';
+  $('#movHint').textContent = gif ? 'The background is see-through, in PowerPoint on Windows and Mac. Insert it as a picture: Insert → Pictures → This Device; it plays in the slide show. GIFs have 256 colours and 20 frames per second, so they are a little less smooth than MP4.'
+    : 'Best quality, 30 frames per second. PowerPoint on Windows cannot show see-through video, so choose the background that matches your slide (or use GIF). Insert it with Insert → Video → This Device.';
+}
 for (const [id, key] of [['#exTrans','exTrans'],['#exTrim','exTrim']]) $(id).onchange = e => { SET[key] = e.target.checked; saveSet(); };
 
 /* ================= highlights ================= */
@@ -1876,9 +1891,9 @@ function legendItems(){
   for (const h of S.hl) if (h.label && hlValid(h)) items.push([h.label, h.color]);
   return items;
 }
-function drawLegend(g, W, H, dark){
+function drawLegend(g, W, H, dark, minFs = 0){
   if (SET.legend === 'off') return; const items = legendItems(); if (!items.length) return;
-  const fs = Math.round(Math.min(W, H * 1.6) / 52 * ({ s: 0.7, m: 1, l: 1.4 }[SET.legendSize] || 1)), pad = fs * 1.2, lh = fs * 1.55;
+  const fs = Math.max(minFs, Math.round(Math.min(W, H * 1.6) / 52 * ({ s: 0.7, m: 1, l: 1.4 }[SET.legendSize] || 1))), pad = fs * 1.2, lh = fs * 1.55;
   g.font = `600 ${fs}px "Hanken Grotesk", Arial, sans-serif`; g.textBaseline = 'middle';
   const tw = Math.max(...items.map(i => g.measureText(i[0]).width)) + fs * 1.3, th = items.length * lh;
   const left = SET.legend[1] === 'l', top = SET.legend[0] === 't';
@@ -1934,50 +1949,173 @@ const V = { sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b) 
 const rot = (v, k, a) => { const c = Math.cos(a), s = Math.sin(a), kv = V.cross(k, v), kd = V.dot(k, v) * (1 - c); return [v[0] * c + kv[0] * s + k[0] * kd, v[1] * c + kv[1] * s + k[1] * kd, v[2] * c + kv[2] * s + k[2] * kd]; };
 $('#cancelMov').onclick = () => { movCancel = true; };
 $('#saveMov').onclick = () => enqueue(saveMovie);
+const movieBg = () => SET.movBg === 'white' ? '#ffffff' : SET.movBg === 'black' ? '#000000' : SET.movBg === 'custom' ? (SET.movBgCol || '#ffffff') : bgColor();
+/* paint the scene on another background for the length of a recording, then put the user's background back */
+async function withBg(color, fn){
+  const keep = { bgMode: SET.bgMode, bgCustom: SET.bgCustom }, change = !!color && color.toLowerCase() !== bgColor().toLowerCase();
+  const relabel = async () => { if (hasPrims() && labDark !== bgIsDark()) await loadStructure(true); };
+  if (change) { SET.bgMode = 'custom'; SET.bgCustom = color; applyLight(); await relabel(); }
+  try { return await fn(); } finally { if (change) { Object.assign(SET, keep); applyLight(); await relabel(); } }
+}
 async function saveMovie(){
-  const msg = $('#movMsg'), prog = $('#movProg');
+  const msg = $('#movMsg'), prog = $('#movProg'), gif = SET.movFmt === 'gif', wasSpin = spinning;
   try {
     await viewerReady; if (!viewer || !S.loaded) throw new Error('Load a structure first.');
-    if (!('VideoEncoder' in window)) throw new Error('Movie export needs a recent Chrome or Edge (it uses the browser’s built-in video encoder).');
-    if (!window.Mp4Muxer) { setMsg(msg, 'Loading the movie writer…'); await loadScript(MP4MUX); }
-    const [W, H] = SET.movSize.split('x').map(Number), fps = 30, N = fps * (+SET.movLen || 8);
-    const cfg = { codec: W > 1920 ? 'avc1.640033' : 'avc1.640028', width: W, height: H, bitrate: W > 1920 ? 35e6 : W > 1280 ? 12e6 : 6e6, framerate: fps };
-    const sup = await VideoEncoder.isConfigSupported(cfg).catch(() => ({ supported: false }));
-    if (!sup.supported) throw new Error('Your browser cannot encode this movie size. Try 1920 × 1080.');
-    const wasSpin = spinning; if (spinning) { spinning = false; applyLight(); }
+    if (!gif) {
+      if (!('VideoEncoder' in window)) throw new Error('MP4 export needs a recent Chrome or Edge (it uses the browser’s built-in video encoder). GIF works in any browser.');
+      if (!window.Mp4Muxer) { setMsg(msg, 'Loading the movie writer…'); await loadScript(MP4MUX); }
+    }
+    if (spinning) spinning = false;
     exporting = true; applyLight();
     movCancel = false; $('#saveMov').disabled = true; $('#cancelMov').classList.remove('hidden'); prog.classList.remove('hidden');
-    const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: fps }, fastStart: 'in-memory' });
-    let encErr = null; const enc = new VideoEncoder({ output: (ch, meta) => muxer.addVideoChunk(ch, meta), error: e => { encErr = e; } });
-    enc.configure(cfg);
-    const pl = viewer.plugin, h = pl.helpers.viewportScreenshot, prev = h.values, cam = pl.canvas3d.camera, s0 = cam.getSnapshot();
-    h.behaviors.values.next({ ...h.values, transparent: false, axes: { name: 'off', params: {} }, resolution: { name: 'custom', params: { width: W, height: H } } });
-    const up0 = V.norm(s0.up), axis = SET.movAxis === 'y' ? up0 : V.norm(V.cross(V.sub(s0.target, s0.position), up0)), off0 = V.sub(s0.position, s0.target);
-    const RT = { shouldUpdate: false, isSynchronous: false, update: async () => {} }, t0 = performance.now(), dark = bgIsDark();
-    try {
-      for (let f = 0; f < N; f++) {
-        if (movCancel) throw new Error('Movie cancelled.');
-        const a = SET.movTurn === 'full' ? 2 * Math.PI * f / N : (30 * Math.PI / 180) * Math.sin(2 * Math.PI * f / N);
-        cam.setState({ ...s0, position: V.add(s0.target, rot(off0, axis, a)), up: rot(up0, axis, a) }, 0);
-        await h.draw(RT);
-        if (SET.legend !== 'off') drawLegend(h.canvas.getContext('2d'), W, H, dark);
-        const fr = new VideoFrame(h.canvas, { timestamp: Math.round(f * 1e6 / fps), duration: Math.round(1e6 / fps) });
-        enc.encode(fr, { keyFrame: f % (fps * 2) === 0 }); fr.close();
-        while (enc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 8));
-        if (encErr) throw encErr;
-        prog.firstElementChild.style.width = ((f + 1) / N * 100).toFixed(1) + '%';
-        const left = (performance.now() - t0) / (f + 1) * (N - f - 1) / 1000;
-        if (f % 5 === 0) setMsg(msg, `Rendering frame ${f + 1} of ${N}${f > 10 ? ` · about ${Math.ceil(left)} s left` : ''}…`);
-      }
-      await enc.flush(); muxer.finalize();
-      await saveFile(new Blob([muxer.target.buffer], { type: 'video/mp4' }), tidyName(S.m.title) + '_spin.mp4', msg);
-    } finally {
-      try { enc.close(); } catch {}
-      cam.setState(s0, 0); h.behaviors.values.next(prev);
-      exporting = false; if (wasSpin) spinning = true; applyLight();
-    }
+    const matte = movieBg();
+    await withBg(gif ? null : matte, async () => {
+      const pl = viewer.plugin, h = pl.helpers.viewportScreenshot, prev = h.values, cam = pl.canvas3d.camera, s0 = cam.getSnapshot();
+      const up0 = V.norm(s0.up), axis = SET.movAxis === 'y' ? up0 : V.norm(V.cross(V.sub(s0.target, s0.position), up0)), off0 = V.sub(s0.position, s0.target);
+      const pose = (f, N) => { const a = SET.movTurn === 'full' ? 2 * Math.PI * f / N : (30 * Math.PI / 180) * Math.sin(2 * Math.PI * f / N); cam.setState({ ...s0, position: V.add(s0.target, rot(off0, axis, a)), up: rot(up0, axis, a) }, 0); };
+      const tick = (f, N, t0) => { prog.firstElementChild.style.width = ((f + 1) / N * 100).toFixed(1) + '%'; const left = (performance.now() - t0) / (f + 1) * (N - f - 1) / 1000; if (f % 5 === 0) setMsg(msg, `Rendering frame ${f + 1} of ${N}${f > 10 ? ` · about ${Math.ceil(left)} s left` : ''}…`); };
+      try { if (gif) await recordGif(h, pose, tick, msg, matte); else await recordMp4(h, pose, tick, msg); }
+      finally { cam.setState(s0, 0); h.behaviors.values.next(prev); }
+    });
   } catch (e) { setMsg(msg, e.message || String(e), true); }
-  finally { $('#saveMov').disabled = false; $('#cancelMov').classList.add('hidden'); prog.classList.add('hidden'); prog.firstElementChild.style.width = '0'; }
+  finally {
+    exporting = false; spinning = wasSpin; applyLight();
+    $('#saveMov').disabled = false; $('#cancelMov').classList.add('hidden'); prog.classList.add('hidden'); prog.firstElementChild.style.width = '0';
+  }
+}
+const RT_ONCE = { shouldUpdate: false, isSynchronous: false, update: async () => {} };
+async function recordMp4(h, pose, tick, msg){
+  const [W, H] = SET.movSize.split('x').map(Number), fps = 30, N = fps * (+SET.movLen || 8);
+  const cfg = { codec: W > 1920 ? 'avc1.640033' : 'avc1.640028', width: W, height: H, bitrate: W > 1920 ? 35e6 : W > 1280 ? 12e6 : 6e6, framerate: fps };
+  const sup = await VideoEncoder.isConfigSupported(cfg).catch(() => ({ supported: false }));
+  if (!sup.supported) throw new Error('Your browser cannot encode this movie size. Try 1920 × 1080.');
+  const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: fps }, fastStart: 'in-memory' });
+  let encErr = null; const enc = new VideoEncoder({ output: (ch, meta) => muxer.addVideoChunk(ch, meta), error: e => { encErr = e; } });
+  enc.configure(cfg);
+  h.behaviors.values.next({ ...h.values, transparent: false, axes: { name: 'off', params: {} }, resolution: { name: 'custom', params: { width: W, height: H } } });
+  const t0 = performance.now(), dark = bgIsDark();
+  try {
+    for (let f = 0; f < N; f++) {
+      if (movCancel) throw new Error('Movie cancelled.');
+      pose(f, N); await h.draw(RT_ONCE);
+      if (SET.legend !== 'off') drawLegend(h.canvas.getContext('2d'), W, H, dark);
+      const fr = new VideoFrame(h.canvas, { timestamp: Math.round(f * 1e6 / fps), duration: Math.round(1e6 / fps) });
+      enc.encode(fr, { keyFrame: f % (fps * 2) === 0 }); fr.close();
+      while (enc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 8));
+      if (encErr) throw encErr;
+      tick(f, N, t0);
+    }
+    await enc.flush(); muxer.finalize();
+    await saveFile(new Blob([muxer.target.buffer], { type: 'video/mp4' }), tidyName(S.m.title) + '_spin.mp4', msg);
+  } finally { try { enc.close(); } catch {} }
+}
+
+/* ---------- animated GIF with a see-through background ----------
+   Frames are rendered on a transparent background, cropped to the space the molecule sweeps through,
+   reduced to 255 colours (one more colour is kept for "see-through") and packed with LZW, the GIF compression. */
+const GIF_SIZES = { s: 400, m: 600, l: 900 };
+async function recordGif(h, pose, tick, msg, matteHex){
+  const fps = 20, N = Math.round(fps * (+SET.movLen || 8)), target = GIF_SIZES[SET.gifSize] || 600;
+  const el = $('#mol'), ar = Math.max(0.3, Math.min(3, el.clientWidth / Math.max(1, el.clientHeight)));
+  const L = Math.min(2000, target * 2), RW = Math.round(ar >= 1 ? L : L * ar), RH = Math.round(ar >= 1 ? L / ar : L);
+  h.behaviors.values.next({ ...h.values, transparent: true, axes: { name: 'off', params: {} }, resolution: { name: 'custom', params: { width: RW, height: RH } } });
+  /* 1. render 8 frames spread over the motion: where does the molecule go, and which colours does it use? */
+  setMsg(msg, 'Measuring the turn…');
+  let x0 = RW, y0 = RH, x1 = -1, y1 = -1; const samples = [];
+  for (let k = 0; k < 8; k++) {
+    if (movCancel) throw new Error('Movie cancelled.');
+    pose(Math.floor(k * N / 8), N); await h.draw(RT_ONCE);
+    const d = h.canvas.getContext('2d').getImageData(0, 0, RW, RH).data;
+    for (let y = 0; y < RH; y += 2) for (let x = 0; x < RW; x += 2) if (d[(y * RW + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    samples.push(await createImageBitmap(h.canvas));
+  }
+  if (x1 < 0) throw new Error('Nothing to draw: check that the molecule is visible.');
+  const mg = Math.round(Math.max(RW, RH) * 0.03); x0 = Math.max(0, x0 - mg); y0 = Math.max(0, y0 - mg); x1 = Math.min(RW - 1, x1 + mg); y1 = Math.min(RH - 1, y1 + mg);
+  if (SET.legend !== 'off') { const extra = Math.round((x1 - x0) * 0.4); if (SET.legend[1] === 'l') x0 = Math.max(0, x0 - extra); else x1 = Math.min(RW - 1, x1 + extra); }
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1, sc = target / Math.max(cw, ch), GW = Math.max(16, Math.round(cw * sc)), GH = Math.max(16, Math.round(ch * sc));
+  const out = document.createElement('canvas'); out.width = GW; out.height = GH; const og = out.getContext('2d', { willReadFrequently: true });
+  const dark = lum(matteHex) < 0.5, M = hexInt(matteHex), mr = M >> 16, mgr = (M >> 8) & 255, mb = M & 255;
+  const pixels = src => { og.clearRect(0, 0, GW, GH); og.drawImage(src, x0, y0, cw, ch, 0, 0, GW, GH); return og.getImageData(0, 0, GW, GH).data; };
+  /* the legend is drawn once on its own layer; its soft text edges are blended into the slide colour so the letters stay whole */
+  let LD = null; if (SET.legend !== 'off') { const lc = document.createElement('canvas'); lc.width = GW; lc.height = GH; drawLegend(lc.getContext('2d'), GW, GH, dark, 13); LD = lc.getContext('2d').getImageData(0, 0, GW, GH).data; }
+  const rgb = [0, 0, 0];
+  const shade = (d, i, dz) => { /* colour of pixel i as it will look on the slide, or false where the slide shows through */
+    let a = d[i * 4 + 3], r, g, b;
+    if (a >= 128) { const t = a / 255; r = d[i * 4] * t + mr * (1 - t); g = d[i * 4 + 1] * t + mgr * (1 - t); b = d[i * 4 + 2] * t + mb * (1 - t); } else { r = mr; g = mgr; b = mb; }
+    if (LD && LD[i * 4 + 3] > 16) { const t = LD[i * 4 + 3] / 255; r = LD[i * 4] * t + r * (1 - t); g = LD[i * 4 + 1] * t + g * (1 - t); b = LD[i * 4 + 2] * t + b * (1 - t); a = 255; }
+    if (a < 128) return false;
+    rgb[0] = Math.max(0, Math.min(255, r + dz)); rgb[1] = Math.max(0, Math.min(255, g + dz)); rgb[2] = Math.max(0, Math.min(255, b + dz)); return true;
+  };
+  /* 2. one shared palette for every frame */
+  const hist = new Uint32Array(32768);
+  for (const s of samples) { const d = pixels(s); for (let i = 0; i < GW * GH; i++) if (shade(d, i, 0)) hist[((rgb[0] >> 3) << 10) | ((rgb[1] >> 3) << 5) | (rgb[2] >> 3)]++; s.close?.(); }
+  const pal = medianCut(hist, 255), near = new Int16Array(32768).fill(-1);
+  const nearest = key => { const r = ((key >> 10) & 31) * 8 + 4, g = ((key >> 5) & 31) * 8 + 4, b = (key & 31) * 8 + 4; let best = Infinity, bi = 1; for (let i = 0; i < pal.length; i++) { const p = pal[i], d = (p[0] - r) ** 2 * 3 + (p[1] - g) ** 2 * 4 + (p[2] - b) ** 2 * 2; if (d < best) { best = d; bi = i + 1; } } return bi; };
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const gw = gifWriter(GW, GH, [[mr, mgr, mb], ...pal]), idx = new Uint8Array(GW * GH), t0 = performance.now();
+  /* 3. render, map to the palette, compress */
+  for (let f = 0; f < N; f++) {
+    if (movCancel) throw new Error('Movie cancelled.');
+    pose(f, N); await h.draw(RT_ONCE);
+    const d = pixels(h.canvas);
+    for (let y = 0, i = 0; y < GH; y++) for (let x = 0; x < GW; x++, i++) {
+      if (!shade(d, i, (BAYER[(y & 3) * 4 + (x & 3)] - 7.5) * 0.7)) { idx[i] = 0; continue; }
+      const key = ((rgb[0] >> 3) << 10) | ((rgb[1] >> 3) << 5) | (rgb[2] >> 3); let v = near[key]; if (v < 0) v = near[key] = nearest(key); idx[i] = v;
+    }
+    gw.frame(idx, 100 / fps);
+    tick(f, N, t0);
+    if (f % 4 === 3) await new Promise(r => setTimeout(r, 0));
+  }
+  const blob = gw.end();
+  await saveFile(blob, tidyName(S.m.title) + '_spin.gif', msg);
+  setMsg(msg, $('#movMsg').textContent + ` (${(blob.size / 1048576).toFixed(1)} MB). In PowerPoint: Insert → Pictures → This Device.`);
+}
+/* median cut: split the colour cube where most pixels differ, until there are k boxes; each box becomes one palette colour */
+function medianCut(hist, k){
+  const cols = []; for (let i = 0; i < 32768; i++) if (hist[i]) cols.push(i);
+  const C = (c, j) => j === 0 ? (c >> 10) & 31 : j === 1 ? (c >> 5) & 31 : c & 31;
+  const stat = b => { let n = 0; const lo = [31, 31, 31], hi = [0, 0, 0]; for (const c of b) { n += hist[c]; for (let j = 0; j < 3; j++) { const v = C(c, j); if (v < lo[j]) lo[j] = v; if (v > hi[j]) hi[j] = v; } } const rg = [0, 1, 2].map(j => hi[j] - lo[j]); const j = rg.indexOf(Math.max(...rg)); return { b, n, j, score: rg[j] * Math.sqrt(n) }; };
+  const boxes = [stat(cols)];
+  while (boxes.length < k) {
+    let bi = -1; for (let i = 0; i < boxes.length; i++) if (boxes[i].b.length > 1 && boxes[i].score > 0 && (bi < 0 || boxes[i].score > boxes[bi].score)) bi = i;
+    if (bi < 0) break;
+    const { b, n, j } = boxes[bi]; b.sort((p, q) => C(p, j) - C(q, j));
+    let acc = 0, cut = 1; for (let i = 0; i < b.length - 1; i++) { acc += hist[b[i]]; if (acc >= n / 2) { cut = i + 1; break; } cut = i + 1; }
+    boxes.splice(bi, 1, stat(b.slice(0, cut)), stat(b.slice(cut)));
+  }
+  return boxes.filter(x => x.b.length).map(({ b }) => { let n = 0, r = 0, g = 0, bl = 0; for (const c of b) { const w = hist[c]; n += w; r += w * (C(c, 0) * 8 + 4); g += w * (C(c, 1) * 8 + 4); bl += w * (C(c, 2) * 8 + 4); } return [Math.round(r / n), Math.round(g / n), Math.round(bl / n)]; });
+}
+/* GIF89a writer: index 0 of the palette is see-through */
+function gifWriter(W, H, palette){
+  const parts = [], u16 = v => [v & 255, (v >> 8) & 255];
+  const head = [...'GIF89a'].map(c => c.charCodeAt(0)).concat(u16(W), u16(H), [0xF7, 0, 0]);
+  const gct = new Uint8Array(768); palette.slice(0, 256).forEach((p, i) => gct.set(p, i * 3));
+  const loop = [0x21, 0xFF, 0x0B, ...[...'NETSCAPE2.0'].map(c => c.charCodeAt(0)), 0x03, 0x01, 0, 0, 0];
+  parts.push(new Uint8Array(head), gct, new Uint8Array(loop));
+  const stamp = new Uint32Array(1 << 20), val = new Uint16Array(1 << 20); let gen = 0, carry = 0;
+  return {
+    frame(idx, delayCs){
+      carry += delayCs; const dl = Math.round(carry); carry -= dl;
+      parts.push(new Uint8Array([0x21, 0xF9, 0x04, 0x09, ...u16(dl), 0, 0, 0x2C, 0, 0, 0, 0, ...u16(W), ...u16(H), 0, 8]));
+      const minCode = 8, clear = 256, eoi = 257; let size = 9, next = 258, cur = 0, bits = 0;
+      const buf = new Uint8Array(idx.length * 2 + 64); let bl = 0;
+      const emit = code => { cur |= code << bits; bits += size; while (bits >= 8) { buf[bl++] = cur & 255; cur >>>= 8; bits -= 8; } };
+      gen++; emit(clear); let prefix = idx[0];
+      for (let i = 1; i < idx.length; i++) {
+        const k = idx[i], key = (prefix << 8) | k;
+        if (stamp[key] === gen) { prefix = val[key]; continue; }
+        emit(prefix);
+        if (next < 4096) { stamp[key] = gen; val[key] = next; if (next >= (1 << size)) size++; next++; }
+        else { emit(clear); gen++; size = minCode + 1; next = eoi + 1; }
+        prefix = k;
+      }
+      emit(prefix); emit(eoi); if (bits > 0) buf[bl++] = cur & 255;
+      const blocks = new Uint8Array(bl + Math.ceil(bl / 255) + 1); let o = 0;
+      for (let p = 0; p < bl; p += 255) { const n = Math.min(255, bl - p); blocks[o++] = n; blocks.set(buf.subarray(p, p + n), o); o += n; }
+      blocks[o++] = 0; parts.push(blocks.subarray(0, o));
+    },
+    end(){ parts.push(new Uint8Array([0x3B])); return new Blob(parts, { type: 'image/gif' }); }
+  };
 }
 
 /* ---------- sessions ---------- */

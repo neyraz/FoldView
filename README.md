@@ -39,7 +39,8 @@ Protein structure figures and movies from AlphaFold, with their confidence score
 
 **Export**
 - PNG up to 4000 × 3000, transparent background, trimmed to the molecule, optional legend; copy straight into PowerPoint.
-- Spinning or rocking **MP4 movie** (720p, HD or 4K) for PowerPoint (needs a recent Chrome or Edge).
+- Spinning or rocking **MP4 movie** (720p, HD or 4K) for PowerPoint (needs a recent Chrome or Edge), on the 3D view’s background, white, black or your slide colour.
+- **Animated GIF with a see-through background**, cropped to the molecule, for slides with a picture or coloured background (PowerPoint on Windows cannot show see-through video, but it plays see-through GIFs).
 - PNGs of all models in one `.zip`, PAE and pLDDT plot images, and a session file (including labels and clicked contacts) to reopen the exact figure later.
 - Installable as a desktop app (Edge or Chrome: “Install app”), and works offline after the first visit.
 
