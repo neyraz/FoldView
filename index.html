@@ -68,19 +68,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   <p>Protein structure figures and movies from AlphaFold, with their confidence scores.</p>
   <div class="tools">
     <button class="btn small hidden" id="installBtn">Install app</button>
-    <button class="btn small" id="undoBtn" disabled title="Undo (Ctrl+Z)">Undo</button>
     <button class="btn small" id="resetBtn" disabled title="Back to how this model first opened">Reset</button>
     <div class="seg mini" id="segTheme" role="group" aria-label="Theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
   </div>
 </header>
 
 <style>
-.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:3}
-.tabs button{border:0;background:none;padding:13px 8px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;min-height:46px}
-.tabs button[aria-selected=true]{border-bottom-color:var(--accent)}
-.pane{padding:16px max(16px,1.4vw);border-bottom:1px solid var(--line)}
+.app.noside{grid-template-columns:minmax(0,1fr)}
+.app.noside .side{display:none}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line)}
+.cats button{border:0;background:none;padding:9px 2px 8px;cursor:pointer;display:grid;justify-items:center;gap:2px;font-size:12.5px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;min-height:54px}
+.cats button svg{width:20px;height:20px}
+.cats button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.cats button:hover{color:var(--ink)}
+.subtabs{display:grid;grid-template-columns:1fr 1fr;margin:14px max(16px,1.4vw) 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.subtabs button{border:0;background:var(--bg);padding:9px 6px;font-weight:600;cursor:pointer;min-height:40px;font-size:14px}
+.subtabs button[aria-selected=true]{background:var(--soft);color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)}
+.pane{padding:12px max(16px,1.4vw) 16px;border-bottom:1px solid var(--line)}
+.grp{margin:0;padding:14px max(16px,1.4vw) 4px;font-size:12.5px;font-weight:700;color:var(--accent);letter-spacing:.01em}
 details.sec{border-bottom:1px solid var(--line)}
-details.sec>summary{list-style:none;cursor:pointer;padding:14px max(16px,1.4vw);display:flex;align-items:center;gap:8px;min-height:48px}
+details.sec>summary{list-style:none;cursor:pointer;padding:12px max(16px,1.4vw);display:flex;align-items:center;gap:8px;min-height:46px}
 details.sec>summary::-webkit-details-marker{display:none}
 details.sec>summary h2{margin:0;font-size:16px;font-weight:700;letter-spacing:-.01em;flex:1}
 details.sec>summary small{color:var(--mute);font-size:13px;font-weight:500}
@@ -93,6 +100,7 @@ details.sec[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
 .field>span{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
 input[type=text],input[type=number],input[type=search],select{min-height:40px;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:6px 10px;font-size:16px;width:100%}
 input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-radius:7px;padding:2px;background:var(--bg);cursor:pointer;flex:none}
+input[type=range]{accent-color:var(--accent);width:100%;min-height:30px}
 .chk{display:flex;gap:7px;align-items:center;min-height:34px;cursor:pointer;font-size:14px}
 .eye{width:19px;height:19px;accent-color:var(--accent);cursor:pointer;flex:none}
 .msg{font-size:13px;padding:8px 10px;border-radius:7px;background:var(--plane);margin:10px 0 0}
@@ -112,271 +120,402 @@ input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-rad
 .q:hover{border-color:var(--accent);color:var(--accent)}
 #tip{position:fixed;z-index:60;max-width:300px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.45;padding:9px 11px;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 code{font-size:12.5px;overflow-wrap:anywhere}
+body:not(.has-model) .needs{display:none!important}
+body.has-model .nomodel{display:none!important}
+.nomodel{padding:28px max(16px,1.4vw);color:var(--mute);font-size:14px;text-align:center}
+.info{padding:16px max(16px,1.4vw);border-bottom:1px solid var(--line)}
+.info h3{margin:0;font-size:20px;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}
+.info .src{color:var(--mute);font-size:13px;margin:3px 0 0;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px;margin:12px 0 0}
+.tile{background:var(--plane);border-radius:9px;padding:9px 10px;position:relative}
+.tile b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.tile span{font-size:12.5px;color:var(--mute)}
+.tile .q{position:absolute;right:6px;top:6px;width:22px;height:22px;line-height:20px}
+.verdict{margin:10px 0 0;font-size:14px;padding-left:10px;border-left:4px solid var(--line)}
+.verdict.good{border-color:#1d8a4a}.verdict.mid{border-color:#e0b400}.verdict.bad{border-color:#d9452b}
+.ctable{width:100%;border-collapse:collapse;font-size:14px}
+.ctable td,.ctable th{padding:6px 4px;border-top:1px solid var(--line);vertical-align:middle;text-align:left}
+.ctable th{font-size:12.5px;color:var(--mute);font-weight:600;border-top:0}
+.ctable tr:first-child td{border-top:0}
+.ctable .id{font-weight:700;width:22px;text-align:center}
+.ctable .meta,.ctable .num{font-size:12.5px;color:var(--mute);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.ctable input[type=text]{min-height:34px;padding:4px 8px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:baseline}
+.scroll{overflow-x:auto}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.hl{display:grid;grid-template-columns:auto minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center;margin:0 0 12px}
+.hl input[type=number],.hl select{min-height:36px;padding:4px 6px}
+.hl .lab{grid-column:2/5}
+.hl .span{grid-column:2/5;font-size:13px;color:var(--mute)}
+.x{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--mute);min-width:32px;min-height:32px}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;font-size:13px;margin:0 0 10px}
+.plot{position:relative;width:100%}
+.plot canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.paebox{aspect-ratio:1/1;max-width:440px}
+.lbox{height:130px}
+.scale{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);margin:8px 0 0;max-width:440px}
+.scale i{flex:1;height:10px;border-radius:3px;background:linear-gradient(90deg,#0d5e30,#5aa96b 33%,#cde8c9 66%,#ffffff)}
+.read{min-height:1.5em;font-variant-numeric:tabular-nums}
+.sub{font-size:14px;font-weight:700;margin:14px 0 6px;display:flex;align-items:center;gap:6px}
+.prog{height:8px;border-radius:4px;background:var(--plane);overflow:hidden;margin:8px 0 0}
+.prog i{display:block;height:100%;width:0;background:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 10px;font-size:13px;background:var(--plane)}
+.chip button{border:0;background:none;cursor:pointer;color:var(--mute);font-size:16px;line-height:1;width:24px;height:24px}
+.ctbl{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+.ctbl table{width:100%;border-collapse:collapse;font-size:13px}
+.ctbl th{position:sticky;top:0;background:var(--plane);text-align:left;font-weight:600;color:var(--mute);padding:6px;font-size:12px}
+.ctbl td{padding:5px 6px;border-top:1px solid var(--line);white-space:nowrap}
+.ctbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+.ctbl tr.c{cursor:pointer}
+.ctbl tr.c:hover td{background:var(--soft)}
+.ctbl tr.on td{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.dist{display:inline-block;min-width:3.6em;text-align:right;font-weight:600}
+.sw{display:flex;gap:3px;margin:6px 0 0}
+.sw i{flex:1;height:10px;border-radius:3px}
 </style>
 <aside class="side" id="side">
-  <div class="tabs" role="tablist">
-    <button role="tab" id="tabFetch" aria-selected="true" aria-controls="paneFetch">Fetch</button>
-    <button role="tab" id="tabOpen" aria-selected="false" aria-controls="paneOpen">Open my prediction</button>
+  <nav class="cats" role="tablist" aria-label="Panel sections">
+    <button data-cat="load" aria-selected="true" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/><path d="M12 4v11M7 10l5 5 5-5"/></svg>Load</button>
+    <button data-cat="style" aria-selected="false" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2-1 2-2 0-.6-.3-1-.6-1.4-.3-.4-.6-.8-.6-1.4 0-1.1.9-2 2-2h2.4A4.8 4.8 0 0 0 22 10.4C22 5.7 17.5 2 12 2z"/></svg>Style</button>
+    <button data-cat="analyse" aria-selected="false" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>Analyse</button>
+    <button data-cat="export" aria-selected="false" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v4"/><path d="M12 20V9M7 14l5-5 5 5"/></svg>Export</button>
+  </nav>
+
+  <!-- ============ LOAD ============ -->
+  <div class="cat" data-cat="load">
+    <div class="subtabs" role="tablist">
+      <button role="tab" id="tabFetch" aria-selected="true" aria-controls="paneFetch">Fetch</button>
+      <button role="tab" id="tabOpen" aria-selected="false" aria-controls="paneOpen">Open my prediction</button>
+    </div>
+    <section class="pane" id="paneFetch" role="tabpanel">
+      <form id="fetchForm" class="field" autocomplete="off">
+        <span>UniProt accession, or gene name + organism</span>
+        <div class="row" style="flex-wrap:nowrap"><input type="search" id="q" value="P0A6F5" aria-label="Search AlphaFold DB"><button class="btn main" type="submit">Fetch</button></div>
+      </form>
+      <div class="row"><button class="btn small" id="exampleBtn" type="button">Try an example: GroEL</button></div>
+      <p class="hint">Example searches: <code>P0A6F5</code> or <code>tsaE Agrobacterium</code>. AlphaFold DB holds single proteins only; for a complex use AlphaFold Server. Link straight to a protein by adding it to the address, like <code>…/FoldView/#P0A6F5</code>.</p>
+      <div class="msg" id="fetchMsg"></div>
+      <div id="fetchActions" class="card hidden">
+        <b>Predict it in a complex with AlphaFold Server</b>
+        <div class="row"><button class="btn small" id="copySeq1">Copy sequence</button><button class="btn small" id="afJob1">Job file (.json)</button><a class="btn small main" href="https://alphafoldserver.com" target="_blank" rel="noopener">Open AlphaFold Server ↗</a></div>
+      </div>
+      <ul class="results" id="results"></ul>
+    </section>
+    <section class="pane hidden" id="paneOpen" role="tabpanel">
+      <div class="drop" id="drop">
+        <p><b>Drop your results here</b><br><span class="hint">AlphaFold Server .zip, a ColabFold folder, .cif / .pdb with their .json files, or a saved FoldView session</span></p>
+        <div class="row" style="justify-content:center">
+          <button class="btn main" type="button" id="pickFiles">Choose files</button><input type="file" id="fileIn" class="hidden" multiple accept=".zip,.cif,.mmcif,.pdb,.ent,.json">
+          <button class="btn" type="button" id="pickDir">Choose folder</button><input type="file" id="dirIn" class="hidden" webkitdirectory multiple>
+        </div>
+      </div>
+      <p class="hint">Read in your browser only, nothing is uploaded. Recognised: AlphaFold Server, local AlphaFold 3, ColabFold and AlphaFold DB files.</p>
+      <label class="field hidden" id="modelPick" style="margin-top:10px"><span>Model</span><select id="modelSel"></select></label>
+      <div class="card"><b>Need a new prediction?</b><span class="hint" style="margin:0">Run it on AlphaFold Server, download the .zip and drop it here.</span><div class="row"><a class="btn small main" href="https://alphafoldserver.com" target="_blank" rel="noopener">Open AlphaFold Server ↗</a><a class="btn small" href="https://github.com/google-deepmind/alphafold/tree/main/server" target="_blank" rel="noopener">Job file format ↗</a></div></div>
+      <div class="msg" id="openMsg"></div>
+    </section>
+    <section class="info needs">
+      <h3 id="title">—</h3>
+      <p class="src" id="src"></p>
+      <div class="tiles" id="tiles"></div>
+      <p class="verdict" id="verdict"></p>
+      <div id="pairWrap" class="hidden" style="margin-top:12px"><p class="hint" style="margin:0 0 4px">ipTM for each pair of chains</p><div class="scroll"><table class="ctable" id="pairTable"></table></div></div>
+      <div class="card"><b>AlphaFold Server</b><span class="hint" style="margin:0">Re-run or edit this complex: download the job file, then use “Upload JSON” on AlphaFold Server.</span>
+        <div class="row"><button class="btn small" id="afJob2">Job file (.json)</button><button class="btn small" id="copyFasta">Copy FASTA</button><a class="btn small main" href="https://alphafoldserver.com" target="_blank" rel="noopener">Open AlphaFold Server ↗</a></div>
+        <div class="msg" id="afMsg"></div>
+      </div>
+    </section>
   </div>
 
-  <section class="pane" id="paneFetch" role="tabpanel">
-    <form id="fetchForm" class="field" autocomplete="off">
-      <span>UniProt accession, or gene name + organism</span>
-      <div class="row" style="flex-wrap:nowrap"><input type="search" id="q" value="P0A6F5" aria-label="Search AlphaFold DB"><button class="btn main" type="submit">Fetch</button></div>
-    </form>
-    <div class="row"><button class="btn small" id="exampleBtn" type="button">Try an example: GroEL</button></div>
-    <p class="hint">Example searches: <code>P0A6F5</code> or <code>tsaE Agrobacterium</code>. AlphaFold DB holds single proteins only; for a complex use AlphaFold Server. Link straight to a protein by adding it to the address, like <code>…/FoldView/#P0A6F5</code>.</p>
-    <div class="msg" id="fetchMsg"></div>
-    <div id="fetchActions" class="card hidden">
-      <b>Predict it in a complex with AlphaFold Server</b>
-      <div class="row"><button class="btn small" id="copySeq1">Copy sequence</button><button class="btn small" id="afJob1">Job file (.json)</button><a class="btn small main" href="https://alphafoldserver.com" target="_blank" rel="noopener">Open AlphaFold Server ↗</a></div>
-    </div>
-    <ul class="results" id="results"></ul>
-  </section>
+  <!-- ============ STYLE ============ -->
+  <div class="cat hidden" data-cat="style">
+    <p class="nomodel">Load a structure first, then style it here.</p>
+    <div class="needs">
+    <div class="pane" style="padding-top:14px"><label class="field" style="margin:0"><span>Figure preset <button class="q" data-tip="preset">?</button></span><select id="presetSel"><option value="">Choose a ready-made look…</option><option value="pub">Publication: white, soft surface, Nature colours</option><option value="cartoon">Cartoon on white, outlined</option><option value="conf">AlphaFold confidence (pLDDT cartoon)</option><option value="iface">Interface close-up: both styles, side chains</option><option value="illus">Illustration: spheres with outlines</option><option value="slide">Dark slide: black background</option></select></label></div>
 
-  <section class="pane hidden" id="paneOpen" role="tabpanel">
-    <div class="drop" id="drop">
-      <p><b>Drop your results here</b><br><span class="hint">AlphaFold Server .zip, a ColabFold folder, .cif / .pdb with their .json files, or a saved FoldView session</span></p>
-      <div class="row" style="justify-content:center">
-        <button class="btn main" type="button" id="pickFiles">Choose files</button><input type="file" id="fileIn" class="hidden" multiple accept=".zip,.cif,.mmcif,.pdb,.ent,.json">
-        <button class="btn" type="button" id="pickDir">Choose folder</button><input type="file" id="dirIn" class="hidden" webkitdirectory multiple>
+    <p class="grp">Colours</p>
+    <details class="sec" data-k="chains" open>
+      <summary><h2>Chains</h2><small>name, colour, show</small></summary>
+      <div class="body">
+        <table class="ctable" id="chainTable"></table>
+        <label class="field" style="margin:10px 0 0"><span>Colour preset for chains</span><select id="palSel" aria-label="Colour preset"></select></label>
+        <div class="sw" id="palSw" aria-hidden="true"></div>
+        <div class="row" style="margin-top:8px"><button class="btn small" id="palSave" title="Save the current chain colours as your own preset">Save as my colours</button></div>
+        <p class="hint">Names and colours are remembered in this browser for the same sequence.</p>
       </div>
-    </div>
-    <p class="hint">Read in your browser only, nothing is uploaded. Recognised: AlphaFold Server, local AlphaFold 3, ColabFold and AlphaFold DB files.</p>
-    <label class="field hidden" id="modelPick" style="margin-top:10px"><span>Model</span><select id="modelSel"></select></label>
-    <div class="card"><b>Need a new prediction?</b><span class="hint" style="margin:0">Run it on AlphaFold Server, download the .zip and drop it here.</span><div class="row"><a class="btn small main" href="https://alphafoldserver.com" target="_blank" rel="noopener">Open AlphaFold Server ↗</a><a class="btn small" href="https://github.com/google-deepmind/alphafold/tree/main/server" target="_blank" rel="noopener">Job file format ↗</a></div></div>
-    <div class="msg" id="openMsg"></div>
-  </section>
-
-  <div id="tools" class="hidden">
-  <style>
-  .info{padding:16px max(16px,1.4vw);border-bottom:1px solid var(--line)}
-  .info h3{margin:0;font-size:20px;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}
-  .info .src{color:var(--mute);font-size:13px;margin:3px 0 0;overflow-wrap:anywhere}
-  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px;margin:12px 0 0}
-  .tile{background:var(--plane);border-radius:9px;padding:9px 10px;position:relative}
-  .tile b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-  .tile span{font-size:12.5px;color:var(--mute)}
-  .tile .q{position:absolute;right:6px;top:6px;width:22px;height:22px;line-height:20px}
-  .verdict{margin:10px 0 0;font-size:14px;padding-left:10px;border-left:4px solid var(--line)}
-  .verdict.good{border-color:#1d8a4a}.verdict.mid{border-color:#e0b400}.verdict.bad{border-color:#d9452b}
-  .ctable{width:100%;border-collapse:collapse;font-size:14px}
-  .ctable td,.ctable th{padding:6px 4px;border-top:1px solid var(--line);vertical-align:middle;text-align:left}
-  .ctable th{font-size:12.5px;color:var(--mute);font-weight:600;border-top:0}
-  .ctable tr:first-child td{border-top:0}
-  .ctable .id{font-weight:700;width:22px;text-align:center}
-  .ctable .meta,.ctable .num{font-size:12.5px;color:var(--mute);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
-  .ctable input[type=text]{min-height:34px;padding:4px 8px}
-  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:baseline}
-  .scroll{overflow-x:auto}
-  </style>
-  <section class="info">
-    <h3 id="title">—</h3>
-    <p class="src" id="src"></p>
-    <div class="tiles" id="tiles"></div>
-    <p class="verdict" id="verdict"></p>
-    <div id="pairWrap" class="hidden" style="margin-top:12px"><p class="hint" style="margin:0 0 4px">ipTM for each pair of chains</p><div class="scroll"><table class="ctable" id="pairTable"></table></div></div>
-    <div class="card"><b>AlphaFold Server</b><span class="hint" style="margin:0">Re-run or edit this complex: download the job file, then use “Upload JSON” on AlphaFold Server.</span>
-      <div class="row"><button class="btn small" id="afJob2">Job file (.json)</button><button class="btn small" id="copyFasta">Copy FASTA</button><a class="btn small main" href="https://alphafoldserver.com" target="_blank" rel="noopener">Open AlphaFold Server ↗</a></div>
-      <div class="msg" id="afMsg"></div>
-    </div>
-  </section>
-
-  <details class="sec" data-k="chains" open>
-    <summary><h2>Chains</h2><small>name, colour, show</small></summary>
-    <div class="body">
-      <table class="ctable" id="chainTable"></table>
-      <div class="row" style="margin-top:10px;flex-wrap:nowrap">
-        <select id="palSel" aria-label="Colour preset" style="flex:1"></select>
-        <button class="btn small" id="palSave" title="Save the current chain colours as your own preset">Save as my colours</button>
+    </details>
+    <details class="sec" data-k="look" open>
+      <summary><h2>Representation</h2></summary>
+      <div class="body">
+        <div class="field"><span>Style</span><div class="seg" id="segRep"><button data-v="surface">Surface</button><button data-v="cartoon">Cartoon</button><button data-v="both">Both</button><button data-v="spheres">Spheres</button></div></div>
+        <label class="field"><span>Colour by</span><select id="colorSel"></select></label>
+        <div class="field"><span>Low-confidence regions <button class="q" data-tip="low">?</button></span>
+          <div class="row" style="flex-wrap:nowrap"><div class="seg" id="segLow" style="flex:1"><button data-v="show">Show</button><button data-v="fade">Fade</button><button data-v="hide">Hide</button></div>
+          <label class="row" style="gap:6px;flex-wrap:nowrap;font-size:13px;color:var(--mute)">pLDDT &lt; <input type="number" id="lowThr" min="10" max="95" step="5" style="width:70px"></label></div></div>
+        <div class="grid2">
+          <label class="chk"><input type="checkbox" class="eye" id="sticksOn"> Side chains</label>
+          <label class="chk"><input type="checkbox" class="eye" id="ligOn"> Ligands &amp; ions</label>
+        </div>
+        <p class="hint">Side chains are drawn as sticks for highlighted residues (and the interface, if switched on in Analyse).</p>
       </div>
-      <p class="hint">Names and colours are remembered in this browser for the same sequence.</p>
-    </div>
-  </details>
+    </details>
 
-  <details class="sec" data-k="look" open>
-    <summary><h2>Look</h2></summary>
-    <div class="body">
-      <div class="field"><span>Style</span><div class="seg" id="segRep"><button data-v="surface">Surface</button><button data-v="cartoon">Cartoon</button><button data-v="both">Both</button><button data-v="spheres">Spheres</button></div></div>
-      <label class="field"><span>Colour by</span><select id="colorSel"></select></label>
-      <div class="field"><span>Low-confidence regions <button class="q" data-tip="low">?</button></span>
-        <div class="row" style="flex-wrap:nowrap"><div class="seg" id="segLow" style="flex:1"><button data-v="show">Show</button><button data-v="fade">Fade</button><button data-v="hide">Hide</button></div>
-        <label class="row" style="gap:6px;flex-wrap:nowrap;font-size:13px;color:var(--mute)">pLDDT &lt; <input type="number" id="lowThr" min="10" max="95" step="5" style="width:70px"></label></div></div>
-      <div class="field"><span>Lighting</span><div class="seg" id="segLight"><button data-v="soft">Soft shadows</button><button data-v="flat">Outlined</button><button data-v="studio">Studio</button></div></div>
-      <p class="hint" id="lightHint" style="margin:-4px 0 10px"></p>
-      <div class="field"><span>Background</span><div class="row" style="flex-wrap:nowrap"><div class="seg" id="segBg" style="flex:1"><button data-v="auto">Auto</button><button data-v="white">White</button><button data-v="black">Black</button><button data-v="custom">Custom</button></div><input type="color" id="bgCol" aria-label="Custom background colour"></div></div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px">
-        <label class="chk"><input type="checkbox" class="eye" id="fogOn"> Depth fog</label>
-        <label class="chk"><input type="checkbox" class="eye" id="ligOn"> Ligands &amp; ions</label>
-        <label class="chk"><input type="checkbox" class="eye" id="seqOn"> Sequence bar</label>
-        <label class="chk"><input type="checkbox" class="eye" id="chainLab"> Chain labels</label>
-        <label class="chk"><input type="checkbox" class="eye" id="hlLab"> Highlight labels</label>
-        <label class="chk"><input type="checkbox" class="eye" id="sticksOn"> Side chains</label>
+    <p class="grp">Scene</p>
+    <details class="sec" data-k="light" open>
+      <summary><h2>Lighting &amp; background</h2></summary>
+      <div class="body">
+        <div class="field"><span>Lighting</span><div class="seg" id="segLight"><button data-v="soft">Soft shadows</button><button data-v="flat">Outlined</button><button data-v="studio">Studio</button></div></div>
+        <p class="hint" id="lightHint" style="margin:-4px 0 10px"></p>
+        <div class="field"><span>Background</span><div class="row" style="flex-wrap:nowrap"><div class="seg" id="segBg" style="flex:1"><button data-v="auto">Auto</button><button data-v="white">White</button><button data-v="black">Black</button><button data-v="custom">Custom</button></div><input type="color" id="bgCol" aria-label="Custom background colour"></div></div>
+        <div class="grid2">
+          <label class="chk"><input type="checkbox" class="eye" id="fogOn"> Depth fog</label>
+          <label class="chk"><input type="checkbox" class="eye" id="fastOn"> Faster drawing</label>
+          <label class="chk"><input type="checkbox" class="eye" id="seqOn"> Sequence bar</label>
+          <label class="chk"><input type="checkbox" class="eye" id="slabOn"> Focus slab <button class="q" data-tip="slab">?</button></label>
+        </div>
       </div>
-      <p class="hint">Side chains are drawn as sticks for highlighted residues (and the interface, if switched on there).</p>
-    </div>
-  </details>
+    </details>
 
-  <style>
-  .hl{display:grid;grid-template-columns:auto minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center;margin:0 0 12px}
-  .hl input[type=number],.hl select{min-height:36px;padding:4px 6px}
-  .hl .lab{grid-column:2/5}
-  .hl .span{grid-column:2/5;font-size:13px;color:var(--mute)}
-  .x{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--mute);min-width:32px;min-height:32px}
-  </style>
-  <details class="sec" data-k="hl" open>
-    <summary><h2>Highlight residues</h2><small id="hlCount"></small></summary>
-    <div class="body">
-      <div id="hlList"></div>
-      <div class="row"><button class="btn small" id="addHl">Add highlight</button><button class="btn small" id="clearHl">Clear all</button></div>
-      <p class="hint">Colour stretches of residues, such as a tail at an interface. Hover the structure or use the sequence bar to read residue numbers. Dragging across the pLDDT or PAE plot also adds highlights.</p>
-    </div>
-  </details>
-
-  <details class="sec" data-k="iface" open>
-    <summary><h2>Interfaces</h2><small id="ifaceCount"></small></summary>
-    <div class="body">
-      <div class="row" style="flex-wrap:nowrap"><label class="row" style="gap:6px;flex-wrap:nowrap;font-size:14px">Contact distance <input type="number" id="cutoff" min="2.5" max="10" step="0.5" style="width:80px"> Å</label><button class="q" data-tip="iface">?</button></div>
-      <div class="scroll" style="margin-top:8px"><table class="ctable" id="ifaceTable"></table></div>
-      <label class="chk"><input type="checkbox" class="eye" id="ifaceSticks"> Show interface side chains</label>
-      <div class="row"><button class="btn small" id="ifaceCopy">Copy contacts table</button></div>
-      <div id="ifaceDetail" class="hint"></div>
-      <div class="msg" id="ifaceMsg"></div>
-    </div>
-  </details>
-
-  <style>
-  .legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;font-size:13px;margin:0 0 10px}
-  .plot{position:relative;width:100%}
-  .plot canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
-  .paebox{aspect-ratio:1/1;max-width:440px}
-  .lbox{height:130px}
-  .scale{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);margin:8px 0 0;max-width:440px}
-  .scale i{flex:1;height:10px;border-radius:3px;background:linear-gradient(90deg,#0d5e30,#5aa96b 33%,#cde8c9 66%,#ffffff)}
-  .read{min-height:1.5em;font-variant-numeric:tabular-nums}
-  .sub{font-size:14px;font-weight:700;margin:14px 0 6px;display:flex;align-items:center;gap:6px}
-  </style>
-  <details class="sec" data-k="conf" open>
-    <summary><h2>Confidence</h2></summary>
-    <div class="body">
-      <div class="legend" id="legend"></div>
-      <div id="plddtWrap"><div class="sub">pLDDT per residue <button class="q" data-tip="plddt">?</button></div>
-        <div class="plot lbox"><canvas id="lplot" aria-label="pLDDT per residue"></canvas></div>
-        <p class="hint read" id="lRead">Hover to read values; drag to highlight residues.</p></div>
-      <div id="paeWrap"><div class="sub">Predicted aligned error <button class="q" data-tip="pae">?</button></div>
-        <div class="plot paebox"><canvas id="pae" aria-label="PAE plot"></canvas></div>
-        <div class="scale"><span>0 Å</span><i></i><span>30 Å</span></div>
-        <p class="hint read" id="paeRead">Hover to read values; drag a box to highlight those residues in 3D.</p></div>
-      <p class="hint hidden" id="noPae">No PAE data found. Add the matching .json file to see the PAE plot.</p>
-      <div class="row" style="margin-top:8px"><button class="btn small" id="savePae">Save PAE image</button><button class="btn small" id="savePl">Save pLDDT plot</button></div>
-    </div>
-  </details>
-
-  <details class="sec hidden" data-k="models" id="modelsSec" open>
-    <summary><h2>Compare models</h2><small id="modelsCount"></small></summary>
-    <div class="body">
-      <div class="scroll"><table class="ctable" id="modelTable"></table></div>
-      <div class="row" style="margin-top:8px"><button class="btn small main" id="cmpBtn">Superpose all models</button><label class="chk"><input type="checkbox" class="eye" id="ovlOn"> Overlay in 3D</label></div>
-      <p class="hint">Superposes every model on the one shown (Cα atoms). Then colour by “Model agreement” to see which parts move between models. <button class="q" data-tip="rmsd">?</button></p>
-      <div class="msg" id="cmpMsg"></div>
-    </div>
-  </details>
-
-  <details class="sec" data-k="measure">
-    <summary><h2>Measure distance</h2></summary>
-    <div class="body">
-      <div class="row"><button class="btn small" id="measBtn" aria-pressed="false">Start measuring</button><button class="btn small" id="measClear">Clear</button></div>
-      <p class="hint" id="measHint">Turn on, then click two atoms in the 3D view. Cartoon or Both style makes atoms easier to pick.</p>
-      <table class="ctable" id="measTable"></table>
-    </div>
-  </details>
-
-  <style>
-  .prog{height:8px;border-radius:4px;background:var(--plane);overflow:hidden;margin:8px 0 0}
-  .prog i{display:block;height:100%;width:0;background:var(--accent)}
-  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
-  </style>
-  <details class="sec" data-k="export" open>
-    <summary><h2>Export</h2></summary>
-    <div class="body">
-      <div class="sub" style="margin-top:0">Image</div>
-      <div class="grid2">
-        <label class="field"><span>Size</span><select id="exSize"><option value="0">Same as viewer</option><option value="1920x1080">1920 × 1080</option><option value="3000x2000">3000 × 2000 (print)</option><option value="3000x3000">3000 × 3000 square</option><option value="4000x3000">4000 × 3000</option></select></label>
-        <label class="field"><span>Legend</span><select id="legendSel"><option value="off">No legend</option><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></label>
+    <p class="grp">Labels</p>
+    <details class="sec" data-k="labels" open>
+      <summary><h2>Labels</h2><small id="labCount"></small></summary>
+      <div class="body">
+        <div class="sub" style="margin-top:0">Chain labels</div>
+        <div class="grid2">
+          <label class="chk"><input type="checkbox" class="eye" id="chainLab"> Show chain names</label>
+          <label class="chk"><input type="checkbox" class="eye" id="labBoxes"> Label boxes</label>
+        </div>
+        <label class="field"><span>Chain label size <output id="chainLabSizeOut"></output></span><input type="range" id="chainLabSize" min="0.3" max="3" step="0.1"></label>
+        <div class="sub">Residue labels</div>
+        <div class="row" style="flex-wrap:nowrap"><input type="text" id="labInput" placeholder="e.g. A:334, B:110-115, TsaE:12" aria-label="Residues to label"><button class="btn small" id="labAdd">Add</button></div>
+        <p class="hint">Or press the label tool (tag icon) on the 3D view and click residues. Clicking a residue in the sequence bar while it is on also works.</p>
+        <div class="chips" id="labList"></div>
+        <div class="msg" id="labMsg"></div>
+        <div class="grid2" style="margin-top:6px">
+          <label class="chk"><input type="checkbox" class="eye" id="labHl"> Label every highlighted residue</label>
+          <label class="chk"><input type="checkbox" class="eye" id="hlLab"> Name tag per highlight</label>
+        </div>
+        <div class="grid2">
+          <label class="field"><span>Text</span><select id="resLabFmt"><option value="short">R334</option><option value="long">Arg334</option><option value="chain">TsaE R334</option><option value="chainLong">TsaE Arg334</option></select></label>
+          <label class="field"><span>Size <output id="resLabSizeOut"></output></span><input type="range" id="resLabSize" min="0.4" max="3" step="0.1"></label>
+        </div>
+        <div class="row"><button class="btn small" id="labClear">Clear residue labels</button></div>
       </div>
-      <div class="row" style="margin:0 0 8px">
-        <label class="chk"><input type="checkbox" class="eye" id="exTrans"> Transparent background</label>
-        <label class="chk"><input type="checkbox" class="eye" id="exTrim"> Trim to molecule</label>
-        <label class="row" style="gap:6px;font-size:14px">Legend size <select id="legendSize" style="width:auto;min-height:34px"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></label>
-      </div>
-      <div class="row"><button class="btn main" id="savePng">Save PNG</button><button class="btn" id="copyPng">Copy image</button><button class="btn hidden" id="batchPng">All models (.zip)</button></div>
-      <div class="msg" id="exMsg"></div>
-
-      <div class="sub">Spinning movie (MP4 for PowerPoint)</div>
-      <div class="grid2">
-        <label class="field"><span>Length</span><select id="movLen"><option value="6">6 s</option><option value="8">8 s</option><option value="12">12 s</option><option value="20">20 s</option></select></label>
-        <label class="field"><span>Size</span><select id="movSize"><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080 (HD)</option><option value="3840x2160">3840 × 2160 (4K)</option></select></label>
-        <label class="field"><span>Turn around</span><select id="movAxis"><option value="y">Vertical axis</option><option value="x">Horizontal axis</option></select></label>
-        <label class="field"><span>Motion</span><select id="movTurn"><option value="full">Full 360° turn</option><option value="rock">Rock back and forth</option></select></label>
-      </div>
-      <div class="row"><button class="btn main" id="saveMov">Save movie (MP4)</button><button class="btn hidden" id="cancelMov">Cancel</button></div>
-      <div class="prog hidden" id="movProg"><i></i></div>
-      <div class="msg" id="movMsg"></div>
-      <p class="hint">Uses the current view, colours and lighting. 30 frames per second; in PowerPoint use Insert → Video → This Device.</p>
-
-      <div class="sub">Session</div>
-      <div class="row"><button class="btn" id="saveSession">Save session</button></div>
-      <p class="hint">Saves the structure, scores, names, colours, highlights and camera view in one .json file. Open it again with “Open my prediction”.</p>
+    </details>
     </div>
-  </details>
+  </div>
+
+  <!-- ============ ANALYSE ============ -->
+  <div class="cat hidden" data-cat="analyse">
+    <p class="nomodel">Load a structure first to see confidence, interfaces and model comparisons.</p>
+    <div class="needs">
+    <details class="sec" data-k="conf" open>
+      <summary><h2>Confidence</h2></summary>
+      <div class="body">
+        <div class="legend" id="legend"></div>
+        <div id="plddtWrap"><div class="sub">pLDDT per residue <button class="q" data-tip="plddt">?</button></div>
+          <div class="plot lbox"><canvas id="lplot" aria-label="pLDDT per residue"></canvas></div>
+          <p class="hint read" id="lRead">Hover to read values; drag to highlight residues.</p></div>
+        <div id="paeWrap"><div class="sub">Predicted aligned error <button class="q" data-tip="pae">?</button></div>
+          <div class="plot paebox"><canvas id="pae" aria-label="PAE plot"></canvas></div>
+          <div class="scale"><span>0 Å</span><i></i><span>30 Å</span></div>
+          <p class="hint read" id="paeRead">Hover to read values; drag a box to highlight those residues in 3D.</p></div>
+        <p class="hint hidden" id="noPae">No PAE data found. Add the matching .json file to see the PAE plot.</p>
+        <div class="row" style="margin-top:8px"><button class="btn small" id="savePae">Save PAE image</button><button class="btn small" id="savePl">Save pLDDT plot</button></div>
+      </div>
+    </details>
+    <details class="sec" data-k="iface" open>
+      <summary><h2>Interfaces</h2><small id="ifaceCount"></small></summary>
+      <div class="body">
+        <div class="row" style="flex-wrap:nowrap"><label class="row" style="gap:6px;flex-wrap:nowrap;font-size:14px">Contact distance <input type="number" id="cutoff" min="2.5" max="10" step="0.5" style="width:80px"> Å</label><button class="q" data-tip="iface">?</button></div>
+        <div class="scroll" style="margin-top:8px"><table class="ctable" id="ifaceTable"></table></div>
+        <div id="contactWrap">
+          <div class="sub">Contacts <small class="hint" style="margin:0;font-weight:500">click a row to show it in 3D</small></div>
+          <select id="ifacePick" aria-label="Interface"></select>
+          <div class="ctbl"><table id="contactTable"></table></div>
+          <div class="grid2" style="margin-top:6px">
+            <label class="chk"><input type="checkbox" class="eye" id="ifaceLines"> Distance lines</label>
+            <label class="chk"><input type="checkbox" class="eye" id="ifaceLabels"> Label residues</label>
+            <label class="chk"><input type="checkbox" class="eye" id="ifaceSticks"> Side chains</label>
+          </div>
+          <p class="hint">Purple distances (3.5 Å or less) are in hydrogen-bond or salt-bridge range. The three options apply to the interface chosen above (lines: its 40 closest contacts). Clicked rows are always shown in 3D.</p>
+          <div class="row"><button class="btn small" id="pinClear">Clear clicked rows</button><button class="btn small" id="ifaceCopy">Copy contacts table</button></div>
+        </div>
+        <div class="msg" id="ifaceMsg"></div>
+      </div>
+    </details>
+    <details class="sec" data-k="hl" open>
+      <summary><h2>Highlight residues</h2><small id="hlCount"></small></summary>
+      <div class="body">
+        <div id="hlList"></div>
+        <div class="row"><button class="btn small" id="addHl">Add highlight</button><button class="btn small" id="clearHl">Clear all</button></div>
+        <p class="hint">Colour stretches of residues, such as a tail at an interface. Dragging across the pLDDT or PAE plot, or along the sequence bar, also adds highlights.</p>
+      </div>
+    </details>
+    <details class="sec hidden" data-k="models" id="modelsSec" open>
+      <summary><h2>Compare models</h2><small id="modelsCount"></small></summary>
+      <div class="body">
+        <div class="scroll"><table class="ctable" id="modelTable"></table></div>
+        <div class="row" style="margin-top:8px"><button class="btn small main" id="cmpBtn">Superpose all models</button><label class="chk"><input type="checkbox" class="eye" id="ovlOn"> Overlay in 3D</label></div>
+        <p class="hint">Superposes every model on the one shown (Cα atoms). Then colour by “Model agreement” to see which parts move between models. <button class="q" data-tip="rmsd">?</button></p>
+        <div class="msg" id="cmpMsg"></div>
+      </div>
+    </details>
+    <details class="sec" data-k="measure">
+      <summary><h2>Measure distance</h2></summary>
+      <div class="body">
+        <div class="row"><button class="btn small" id="measBtn" aria-pressed="false">Start measuring</button><button class="btn small" id="measClear">Clear</button></div>
+        <p class="hint" id="measHint">Turn on, then click two atoms in the 3D view. Cartoon or Both style makes atoms easier to pick.</p>
+        <table class="ctable" id="measTable"></table>
+      </div>
+    </details>
+    </div>
+  </div>
+
+  <!-- ============ EXPORT ============ -->
+  <div class="cat hidden" data-cat="export">
+    <p class="nomodel">Load a structure first to export images and movies.</p>
+    <div class="needs">
+    <details class="sec" data-k="eximg" open>
+      <summary><h2>Image</h2></summary>
+      <div class="body">
+        <div class="grid2">
+          <label class="field"><span>Size</span><select id="exSize"><option value="0">Same as viewer</option><option value="1920x1080">1920 × 1080</option><option value="3000x2000">3000 × 2000 (print)</option><option value="3000x3000">3000 × 3000 square</option><option value="4000x3000">4000 × 3000</option></select></label>
+          <label class="field"><span>Legend</span><select id="legendSel"><option value="off">No legend</option><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></label>
+        </div>
+        <div class="row" style="margin:0 0 8px">
+          <label class="chk"><input type="checkbox" class="eye" id="exTrans"> Transparent background</label>
+          <label class="chk"><input type="checkbox" class="eye" id="exTrim"> Trim to molecule</label>
+          <label class="row" style="gap:6px;font-size:14px">Legend size <select id="legendSize" style="width:auto;min-height:34px"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></label>
+        </div>
+        <div class="row"><button class="btn main" id="savePng">Save PNG</button><button class="btn" id="copyPng">Copy image</button><button class="btn hidden" id="batchPng">All models (.zip)</button></div>
+        <div class="msg" id="exMsg"></div>
+      </div>
+    </details>
+    <details class="sec" data-k="exmov" open>
+      <summary><h2>Spinning movie</h2><small>MP4 for PowerPoint</small></summary>
+      <div class="body">
+        <div class="grid2">
+          <label class="field"><span>Length</span><select id="movLen"><option value="6">6 s</option><option value="8">8 s</option><option value="12">12 s</option><option value="20">20 s</option></select></label>
+          <label class="field"><span>Size</span><select id="movSize"><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080 (HD)</option><option value="3840x2160">3840 × 2160 (4K)</option></select></label>
+          <label class="field"><span>Turn around</span><select id="movAxis"><option value="y">Vertical axis</option><option value="x">Horizontal axis</option></select></label>
+          <label class="field"><span>Motion</span><select id="movTurn"><option value="full">Full 360° turn</option><option value="rock">Rock back and forth</option></select></label>
+        </div>
+        <div class="row"><button class="btn main" id="saveMov">Save movie (MP4)</button><button class="btn hidden" id="cancelMov">Cancel</button></div>
+        <div class="prog hidden" id="movProg"><i></i></div>
+        <div class="msg" id="movMsg"></div>
+        <p class="hint">Uses the current view, colours, labels and lighting. 30 frames per second; in PowerPoint use Insert → Video → This Device.</p>
+      </div>
+    </details>
+    <details class="sec" data-k="exses" open>
+      <summary><h2>Session</h2></summary>
+      <div class="body">
+        <div class="row"><button class="btn" id="saveSession">Save session</button></div>
+        <p class="hint">Saves the structure, scores, names, colours, highlights, labels and camera view in one .json file. Open it again with Load → Open my prediction.</p>
+      </div>
+    </details>
+    </div>
   </div>
 </aside>
 
 <style>
+.stage{position:relative;background:#fff;overflow:hidden;display:flex;flex-direction:column}
+.view{position:relative;flex:1;min-height:0}
+#mol{position:absolute;inset:0}
 .empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;z-index:2;background:var(--bg)}
 .empty svg{width:min(300px,62%);height:auto}
 .empty h2{font-size:clamp(22px,3vw,32px);line-height:1.08;letter-spacing:-.02em;margin:14px 0 6px}
 .empty p{margin:0 auto;color:var(--mute);max-width:44ch}
 .stage.over::after{content:"Drop to open";position:absolute;inset:12px;border:2px dashed var(--accent);border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:22px;background:color-mix(in srgb,var(--accent) 14%,transparent);z-index:5;color:var(--ink)}
-.status{position:absolute;left:12px;top:12px;z-index:4;background:rgba(20,20,22,.88);color:#fff;font-size:13px;padding:6px 10px;border-radius:7px;max-width:calc(100% - 24px)}
+.status{position:absolute;left:12px;top:12px;z-index:4;background:rgba(20,20,22,.88);color:#fff;font-size:13px;padding:6px 10px;border-radius:7px;max-width:calc(100% - 80px)}
 .status:empty{display:none}
-.bar{position:absolute;left:12px;bottom:12px;z-index:4;display:flex;gap:6px;flex-wrap:wrap}
-.bar .btn{background:rgba(255,255,255,.94);color:#141416;border-color:#cfcfd6}
-.bar .btn.main,.bar .btn[aria-pressed=true]{background:#5B47EE;color:#fff;border-color:transparent}
-.msp-state-snapshot-viewport-controls,.msp-viewport-controls{display:none!important}
-:root[data-theme=dark] .msp-plugin .msp-sequence,:root[data-theme=dark] .msp-plugin .msp-sequence-select,:root[data-theme=dark] .msp-plugin .msp-sequence-wrapper,:root[data-theme=dark] .msp-plugin .msp-sequence-select select{background:#202024!important;color:#e6e6ea!important}
-:root[data-theme=dark] .msp-plugin .msp-layout-top{border-color:#38383f!important}
-:root[data-theme=dark] .msp-plugin .msp-layout-top .msp-layout-static,:root[data-theme=dark] .msp-plugin .msp-sequence-wrapper-non-empty{background:#202024!important}
-:root[data-theme=dark] .msp-plugin .msp-sequence-present{color:#ececef}
-:root[data-theme=dark] .msp-plugin .msp-help-text,:root[data-theme=dark] .msp-plugin .msp-btn-icon{color:#bbb}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .msp-plugin .msp-layout-top .msp-layout-static,:root:not([data-theme=light]) .msp-plugin .msp-sequence-wrapper-non-empty{background:#202024!important}:root:not([data-theme=light]) .msp-plugin .msp-sequence,:root:not([data-theme=light]) .msp-plugin .msp-sequence-select,:root:not([data-theme=light]) .msp-plugin .msp-sequence-wrapper,:root:not([data-theme=light]) .msp-plugin .msp-sequence-select select{background:#202024!important;color:#e6e6ea!important}:root:not([data-theme=light]) .msp-plugin .msp-sequence-present{color:#ececef}}
+.msp-state-snapshot-viewport-controls,.msp-viewport-controls,.msp-highlight-info,.msp-highlight-info-additional{display:none!important}
+.tbar{position:absolute;right:10px;top:10px;z-index:4;display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.12);backdrop-filter:blur(6px)}
+.tbar hr{border:0;border-top:1px solid var(--line);margin:3px 4px}
+.tb{width:38px;height:38px;border:0;border-radius:9px;background:none;color:var(--ink);cursor:pointer;display:grid;place-items:center;position:relative}
+.tb svg{width:20px;height:20px}
+.tb:hover{background:var(--soft)}
+.tb[aria-pressed=true]{background:var(--accent);color:var(--accentInk)}
+.tb[disabled]{opacity:.35;cursor:default;background:none}
+.tb::after{content:attr(data-t);position:absolute;right:46px;top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--ink);color:var(--bg);font-size:12.5px;padding:4px 8px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .12s}
+.tb:hover::after,.tb:focus-visible::after{opacity:1}
+.hoverchip{position:absolute;left:12px;bottom:12px;z-index:4;font-size:13.5px;padding:7px 12px;border-radius:9px;background:color-mix(in srgb,var(--bg) 90%,transparent);border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.12);display:flex;gap:8px;align-items:center;max-width:calc(100% - 90px);font-variant-numeric:tabular-nums}
+.hoverchip:empty{display:none}
+.hoverchip b{font-weight:700}
+.hoverchip i{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.hoverchip span{color:var(--mute)}
+.seqbar{flex:none;max-height:42%;display:flex;flex-direction:column;border-bottom:1px solid var(--line);background:var(--bg);color:var(--ink);z-index:3}
+.seqhead{display:flex;align-items:center;gap:8px;padding:6px 10px 4px;flex-wrap:wrap}
+.seqhead b{font-size:13.5px}
+.seqhead .sk{display:flex;gap:4px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
+.seqhead .sk button{border:1px solid var(--line);background:var(--bg);border-radius:99px;font-size:12px;padding:2px 9px 2px 6px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;min-height:26px}
+.seqhead .sk button i{width:9px;height:9px;border-radius:50%}
+.seqhead .sk button[aria-pressed=false]{opacity:.45}
+.seqhead .mode{font-size:12px;color:var(--mute)}
+.seqscroll{overflow:auto;padding:0 10px 8px;scrollbar-width:thin}
+.srow{display:flex;align-items:flex-end;gap:0;min-width:max-content;margin-top:4px}
+.slab{position:sticky;left:0;z-index:2;background:var(--bg);width:112px;flex:none;font-size:12px;font-weight:700;padding:0 8px 6px 0;display:flex;align-items:center;gap:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.slab i{width:10px;height:10px;border-radius:3px;flex:none}
+.cells{display:flex}
+.cells i{font:600 11.5px/1 ui-monospace,"Cascadia Mono","Consolas",monospace;font-style:normal;width:13px;height:30px;display:grid;grid-template-rows:12px 14px 4px;justify-items:center;align-items:end;cursor:pointer;position:relative;user-select:none}
+.cells i::before{content:attr(data-num);font:500 9px/1 "Hanken Grotesk",Arial,sans-serif;color:var(--mute);align-self:start;white-space:nowrap}
+.cells i em{font-style:normal;width:13px;height:14px;display:grid;place-items:center;border-radius:2px}
+.cells i u{width:11px;height:3px;border-radius:2px;text-decoration:none}
+.cells i.shl em{outline:2px solid var(--hlc,#d62728);outline-offset:-1px}
+.cells i.if em{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--ink) 70%,transparent)}
+.cells i.lb em{color:var(--accent);font-weight:800}
+body.maxview .top,body.maxview .side{display:none!important}
+body.maxview .app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)}
+body.maxview .stage{height:100svh}
+.stage:fullscreen{width:100vw;height:100vh}
+@media(max-width:880px){.seqhead .mode{display:none}.tbar{flex-direction:row;flex-wrap:wrap;top:auto;bottom:8px;right:8px;left:8px;justify-content:center}.tbar hr{border-top:0;border-left:1px solid var(--line);margin:4px 2px}.tb::after{display:none}.hoverchip{bottom:auto;top:8px;left:auto;right:8px}.status{top:52px}}
+.cells i.sel em,.cells i:hover em,.cells i.hov em{background:var(--accent)!important;color:var(--accentInk)!important}
 </style>
 <main class="stage" id="stage">
-  <div id="mol"></div>
-  <div class="empty" id="empty">
-    <div>
-      <svg viewBox="0 0 340 220" aria-hidden="true">
-        <defs>
-          <radialGradient id="gO" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#ffd2a3"/><stop offset=".55" stop-color="#F5A65B"/><stop offset="1" stop-color="#c97a32"/></radialGradient>
-          <radialGradient id="gB" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#e3f4fb"/><stop offset=".55" stop-color="#9DD3EA"/><stop offset="1" stop-color="#5f9fbb"/></radialGradient>
-          <radialGradient id="gG" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6efd2"/><stop offset=".55" stop-color="#8FC98A"/><stop offset="1" stop-color="#5a9655"/></radialGradient>
-          <g id="lump"><circle r="22"/><circle cx="20" cy="-8" r="18"/><circle cx="-18" cy="10" r="17"/><circle cx="8" cy="18" r="16"/><circle cx="-6" cy="-20" r="15"/></g>
-        </defs>
-        <ellipse cx="170" cy="204" rx="130" ry="10" fill="#000" opacity=".08"/>
-        <g fill="url(#gG)"><use href="#lump" x="112" y="150"/><use href="#lump" x="150" y="168" transform="rotate(20 150 168)"/><use href="#lump" x="88" y="176"/></g>
-        <g fill="url(#gB)"><use href="#lump" x="222" y="152"/><use href="#lump" x="252" y="172" transform="rotate(-30 252 172)"/><use href="#lump" x="196" y="178"/></g>
-        <g fill="url(#gO)"><use href="#lump" x="168" y="74"/><use href="#lump" x="196" y="92" transform="rotate(40 196 92)"/><use href="#lump" x="144" y="96"/><use href="#lump" x="178" y="118"/></g>
-      </svg>
-      <h2>Fetch a protein, or drop your AlphaFold results here</h2>
-      <p id="emptyNote">Loading the 3D viewer (about 5 MB, first time only)…</p>
-    </div>
+  <div class="seqbar hidden needs" id="seqbar" aria-label="Sequence">
+    <div class="seqhead"><b>Sequence</b><div class="sk" id="seqChips"></div><span class="mode" id="seqMode"></span><button class="x" id="seqClose" aria-label="Hide sequence bar" title="Hide sequence bar">×</button></div>
+    <div class="seqscroll" id="seqScroll"></div>
   </div>
-  <div class="status" id="status"></div>
-  <div class="bar hidden" id="bar">
-    <button class="btn small" id="resetView">Reset view</button>
-    <button class="btn small" id="spinBtn" aria-pressed="false">Spin</button>
-    <button class="btn small" id="measBtn2" aria-pressed="false">Measure</button>
-    <button class="btn small main" id="savePng2">Save PNG</button>
+  <div class="view" id="view">
+    <div id="mol"></div>
+    <div class="empty" id="empty">
+      <div>
+        <svg viewBox="0 0 340 220" aria-hidden="true">
+          <defs>
+            <radialGradient id="gO" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#ffd2a3"/><stop offset=".55" stop-color="#F5A65B"/><stop offset="1" stop-color="#c97a32"/></radialGradient>
+            <radialGradient id="gB" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#e3f4fb"/><stop offset=".55" stop-color="#9DD3EA"/><stop offset="1" stop-color="#5f9fbb"/></radialGradient>
+            <radialGradient id="gG" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6efd2"/><stop offset=".55" stop-color="#8FC98A"/><stop offset="1" stop-color="#5a9655"/></radialGradient>
+            <g id="lump"><circle r="22"/><circle cx="20" cy="-8" r="18"/><circle cx="-18" cy="10" r="17"/><circle cx="8" cy="18" r="16"/><circle cx="-6" cy="-20" r="15"/></g>
+          </defs>
+          <ellipse cx="170" cy="204" rx="130" ry="10" fill="#000" opacity=".08"/>
+          <g fill="url(#gG)"><use href="#lump" x="112" y="150"/><use href="#lump" x="150" y="168" transform="rotate(20 150 168)"/><use href="#lump" x="88" y="176"/></g>
+          <g fill="url(#gB)"><use href="#lump" x="222" y="152"/><use href="#lump" x="252" y="172" transform="rotate(-30 252 172)"/><use href="#lump" x="196" y="178"/></g>
+          <g fill="url(#gO)"><use href="#lump" x="168" y="74"/><use href="#lump" x="196" y="92" transform="rotate(40 196 92)"/><use href="#lump" x="144" y="96"/><use href="#lump" x="178" y="118"/></g>
+        </svg>
+        <h2>Fetch a protein, or drop your AlphaFold results here</h2>
+        <p id="emptyNote">Loading the 3D viewer (about 5 MB, first time only)…</p>
+      </div>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="hoverchip" id="hoverChip" aria-live="polite"></div>
+    <div class="tbar" id="tbar" role="toolbar" aria-label="3D view tools">
+      <button class="tb" id="tbSide" data-t="Hide side panel ( [ )" aria-label="Show or hide side panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+      <hr>
+      <button class="tb needs" id="tbReset" data-t="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button class="tb needs" id="tbOrient" data-t="Orient: line up the main axes" aria-label="Orient"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><path d="M12 3l-3 3M12 3l3 3M21 12l-3-3M21 12l-3 3"/></svg></button>
+      <button class="tb needs" id="tbSpin" data-t="Play / stop spin" aria-label="Spin" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button>
+      <hr>
+      <button class="tb needs" id="tbUndo" data-t="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button class="tb needs" id="tbRedo" data-t="Redo (Ctrl+Y)" aria-label="Redo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+      <hr>
+      <button class="tb needs" id="tbSeq" data-t="Sequence bar" aria-label="Sequence bar" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="6" rx="1.5"/><path d="M7 15h10M7 19h6"/></svg></button>
+      <button class="tb needs" id="tbLabel" data-t="Label tool: click residues" aria-label="Label residues" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></button>
+      <button class="tb needs" id="tbMeasure" data-t="Measure: click two atoms" aria-label="Measure distance" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button>
+      <hr>
+      <button class="tb" id="tbFull" data-t="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+      <button class="tb needs" id="tbPng" data-t="Save PNG" aria-label="Save PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    </div>
   </div>
 </main>
 </div>
@@ -394,17 +533,32 @@ const IONS = new Set(['NA','K','MG','CA','ZN','FE','FE2','MN','CU','CU1','CO','N
 const AF_LIGANDS = ['ADP','ATP','AMP','GTP','GDP','FAD','NAD','NAP','NDP','HEM','HEC','PLM','OLA','MYR','CIT','CLA','CHL','BCL','BCB'];
 const AF_IONS = ['MG','ZN','CL','CA','NA','MN','K','FE','CU','CO'];
 const PALETTES = {
-  pastel: ['Pastel (default)', ['#F5A65B','#8FC98A','#9DD3EA','#C9A0DC','#F28E8E','#E8D36A','#8FB8DE','#D4A373','#A3C4BC','#B8B8B8']],
-  okabe: ['Colour-blind safe', ['#E69F00','#56B4E9','#009E73','#F0E442','#0072B2','#D55E00','#CC79A7','#999999']],
-  journal: ['Journal (muted)', ['#4C72B0','#DD8452','#55A868','#C44E52','#8172B3','#937860','#DA8BC3','#8C8C8C']],
-  bold: ['Bold', ['#ff7f0e','#2ca02c','#1f77b4','#d62728','#9467bd','#8c564b','#e377c2','#7f7f7f']]
+  pastel: ['Pastel (FoldView default)', ['#F5A65B','#8FC98A','#9DD3EA','#C9A0DC','#F28E8E','#E8D36A','#8FB8DE','#D4A373','#A3C4BC','#B8B8B8'], 'General'],
+  journal: ['Muted', ['#4C72B0','#DD8452','#55A868','#C44E52','#8172B3','#937860','#DA8BC3','#8C8C8C'], 'General'],
+  bold: ['Bold', ['#ff7f0e','#2ca02c','#1f77b4','#d62728','#9467bd','#8c564b','#e377c2','#7f7f7f'], 'General'],
+  tableau: ['Tableau 10', ['#4E79A7','#F28E2B','#E15759','#76B7B2','#59A14F','#EDC948','#B07AA1','#FF9DA7','#9C755F','#BAB0AC'], 'General'],
+  set2: ['Soft (ColorBrewer Set2)', ['#66C2A5','#FC8D62','#8DA0CB','#E78AC3','#A6D854','#FFD92F','#E5C494','#B3B3B3'], 'General'],
+  pymol: ['PyMOL classic', ['#33FF33','#00FFFF','#FF33CC','#FFFF00','#FF9999','#E6E6E6','#8080FF','#FF8000'], 'General'],
+  greys: ['Greys (let highlights stand out)', ['#d4d4d4','#9e9e9e','#6b6b6b','#bdbdbd','#858585','#525252'], 'General'],
+  npg: ['Nature style (NPG)', ['#E64B35','#4DBBD5','#00A087','#3C5488','#F39B7F','#8491B4','#91D1C2','#DC0000','#7E6148','#B09C85'], 'Journal styles'],
+  aaas: ['Science style (AAAS)', ['#3B4992','#EE0000','#008B45','#631879','#008280','#BB0021','#5F559B','#A20056','#808180','#1B1919'], 'Journal styles'],
+  nejm: ['NEJM style', ['#BC3C29','#0072B5','#E18727','#20854E','#7876B1','#6F99AD','#FFDC91','#EE4C97'], 'Journal styles'],
+  lancet: ['Lancet style', ['#00468B','#ED0000','#42B540','#0099B4','#925E9F','#FDAF91','#AD002A','#ADB6B6','#1B1919'], 'Journal styles'],
+  jama: ['JAMA style', ['#374E55','#DF8F44','#00A1D5','#B24745','#79AF97','#6A6599','#80796B'], 'Journal styles'],
+  jco: ['JCO style', ['#0073C2','#EFC000','#868686','#CD534C','#7AA6DC','#003C67','#8F7700','#3B3B3B','#A73030','#4A6990'], 'Journal styles'],
+  okabe: ['Okabe–Ito', ['#E69F00','#56B4E9','#009E73','#F0E442','#0072B2','#D55E00','#CC79A7','#999999'], 'Colour-blind safe'],
+  tolBright: ['Paul Tol bright', ['#4477AA','#EE6677','#228833','#CCBB44','#66CCEE','#AA3377','#BBBBBB'], 'Colour-blind safe'],
+  tolMuted: ['Paul Tol muted', ['#CC6677','#332288','#DDCC77','#117733','#88CCEE','#882255','#44AA99','#999933','#AA4499'], 'Colour-blind safe']
 };
+const RTYPE = {D:0,E:0,K:1,R:1,H:1,S:2,T:2,N:2,Q:2,Y:2,C:2,A:3,V:3,L:3,I:3,M:3,F:3,W:3,P:3,G:3};
+const HLC = ['#d62728','#ffd60a','#ff4fd8','#17becf','#2ca02c','#ff7f0e','#9467bd'];
 const KD = {A:1.8,R:-4.5,N:-3.5,D:-3.5,C:2.5,Q:-3.5,E:-3.5,G:-0.4,H:-3.2,I:4.5,L:3.8,K:-3.9,M:1.9,F:2.8,P:-1.6,S:-0.8,T:-0.7,W:-0.9,Y:-1.3,V:4.2};
 const SCHEMES = {
   plddt: { name: 'pLDDT confidence', bins: [{max:50,c:'#FF7D45',l:'Very low (< 50)'},{max:70,c:'#FFDB13',l:'Low (50–70)'},{max:90,c:'#65CBF3',l:'Confident (70–90)'},{max:1e9,c:'#0053D6',l:'Very high (> 90)'}], rev: true },
   rainbow: { name: 'Rainbow (N → C terminus)', bins: ['#3b4cc0','#4f7be8','#62a9f0','#6cd3d6','#8fe39a','#c6e870','#f2d951','#f8a845','#ee6c3b','#c9302c'].map((c, i) => ({ max: (i + 1) / 10 + (i === 9 ? 1 : 0), c, l: i === 0 ? 'N-terminus' : i === 9 ? 'C-terminus' : '' })) },
   hydro: { name: 'Hydrophobicity', bins: [{max:-2,c:'#2f6db3',l:'Hydrophilic'},{max:-0.5,c:'#9cc3e6',l:'Slightly hydrophilic'},{max:0.5,c:'#e4e4e4',l:'Neutral'},{max:2,c:'#f5b27a',l:'Slightly hydrophobic'},{max:99,c:'#e0662d',l:'Hydrophobic'}] },
   contact: { name: 'Interface contact probability', bins: [{max:0.2,c:'#e2e2e6',l:'< 0.2'},{max:0.5,c:'#c6b8f7',l:'0.2–0.5'},{max:0.8,c:'#8a73f0',l:'0.5–0.8'},{max:2,c:'#4b2fc9',l:'> 0.8'}] },
+  restype: { name: 'Residue type (charge)', bins: [{max:0.5,c:'#E8483B',l:'Acidic (D, E)'},{max:1.5,c:'#3F6FD8',l:'Basic (K, R, H)'},{max:2.5,c:'#4CB08D',l:'Polar (S, T, N, Q, Y, C)'},{max:9,c:'#D9D9D9',l:'Hydrophobic (A, V, L, I, M, F, W, P, G)'}] },
   spread: { name: 'Model agreement', bins: [{max:1,c:'#2c7bb6',l:'Agree (< 1 Å)'},{max:2,c:'#abd9e9',l:'1–2 Å'},{max:4,c:'#f4e9a8',l:'2–4 Å'},{max:8,c:'#fdae61',l:'4–8 Å'},{max:1e9,c:'#d7191c',l:'Disagree (> 8 Å)'}] }
 };
 const TIPS = {
@@ -416,12 +570,14 @@ const TIPS = {
   mean: 'Average pLDDT over all residues of the protein, DNA and RNA chains.',
   low: 'Residues below the pLDDT cut-off are often floppy, disordered regions. Fade makes them see-through and Hide removes them, which tidies figures. They are still in the data and the plots.',
   iface: 'Residues with any heavy atom within this distance of another chain count as interface residues. iPAE is the mean PAE over the touching residue pairs: a few Å means the interface is well defined, 15 Å or more means AlphaFold is unsure how the chains sit together.',
-  rmsd: 'RMSD (Å) between two models after superposing their Cα atoms. Under 1–2 Å means the models agree. “Model agreement” colouring shows the mean distance each residue moves between models.'
+  rmsd: 'RMSD (Å) between two models after superposing their Cα atoms. Under 1–2 Å means the models agree. “Model agreement” colouring shows the mean distance each residue moves between models.',
+  preset: 'Sets background, lighting, style and colours in one go. You can still change anything afterwards, and Undo brings back your previous look.',
+  slab: 'Off (recommended): the whole model stays visible after you click or zoom into a residue. On: Mol* keeps only a thin slab around the clicked spot and cuts away what is in front and behind (cut faces look grey). Useful to look inside a pocket.'
 };
 const MOLSTAR = 'https://cdn.jsdelivr.net/npm/molstar@5.13.1/build/viewer/molstar.js';
 const MP4MUX = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js';
-const DEF = { rep:'surface', colorBy:'chain', lowMode:'show', lowThr:50, light:'soft', fog:false, bgMode:'auto', bgCustom:'#ffffff', lig:true, seq:true, chainLabels:false, hlLabels:false, sticks:true, ifaceSticks:false, palette:'pastel', exSize:'3000x2000', exTrans:true, exTrim:true, legend:'off', legendSize:'m', movLen:'8', movSize:'1920x1080', movAxis:'y', movTurn:'full', cutoff:4, theme:'auto' };
-const LOOK_KEYS = ['rep','colorBy','lowMode','lowThr','light','fog','bgMode','bgCustom','lig','chainLabels','hlLabels','sticks','ifaceSticks'];
+const DEF = { rep:'surface', colorBy:'chain', lowMode:'show', lowThr:50, light:'soft', fog:false, bgMode:'auto', bgCustom:'#ffffff', lig:true, seq:true, chainLabels:false, hlLabels:false, sticks:true, ifaceSticks:false, palette:'pastel', exSize:'3000x2000', exTrans:true, exTrim:true, legend:'off', legendSize:'m', movLen:'8', movSize:'1920x1080', movAxis:'y', movTurn:'full', cutoff:4, theme:'auto', chainLabSize:1, labBoxes:true, resLabFmt:'short', resLabSize:1, labHl:false, ifaceLines:false, ifaceLabels:false, slab:false, fast:false, side:true, cat:'load' };
+const LOOK_KEYS = ['rep','colorBy','lowMode','lowThr','light','fog','bgMode','bgCustom','lig','chainLabels','hlLabels','sticks','ifaceSticks','chainLabSize','labBoxes','resLabFmt','resLabSize','labHl','ifaceLines','ifaceLabels'];
 
 /* ================= small helpers ================= */
 const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
@@ -441,7 +597,7 @@ const tidyName = s => (String(s || 'structure').replace(/[^A-Za-z0-9 ._-]+/g, ' 
 function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.append(s); }); }
 
 /* ================= state ================= */
-const S = { models: [], cur: -1, m: null, chains: [], hl: [], iface: [], cmp: null, overlay: false, meas: [], loaded: false, hasPlddt: false, tok: new Map() };
+const S = { models: [], cur: -1, m: null, chains: [], hl: [], iface: [], cmp: null, overlay: false, meas: [], loaded: false, hasPlddt: false, tok: new Map(), labels: [], pins: [], ifacePick: 0, setTok: 0 };
 let viewer = null, dl = null;
 
 /* ================= theme ================= */
@@ -478,7 +634,9 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#tip').classList.add('hidden'); });
 
 /* ================= tabs ================= */
-function tab(which){ for (const [t, p] of [['#tabFetch','#paneFetch'],['#tabOpen','#paneOpen']]) { const on = t === '#tab' + which; $(t).setAttribute('aria-selected', on); $(p).classList.toggle('hidden', !on); } }
+function showCat(k){ SET.cat = k; saveSet(); for (const b of $$('.cats button')) b.setAttribute('aria-selected', String(b.dataset.cat === k)); for (const p of $$('.cat')) p.classList.toggle('hidden', p.dataset.cat !== k); if (k === 'analyse') requestAnimationFrame(() => { drawPae(); drawPlddt(); }); $('#side').scrollTop = 0; }
+$('.cats').onclick = e => { const b = e.target.closest('button[data-cat]'); if (b) showCat(b.dataset.cat); };
+function tab(which){ if (SET.cat !== 'load') showCat('load'); for (const [t, p] of [['#tabFetch','#paneFetch'],['#tabOpen','#paneOpen']]) { const on = t === '#tab' + which; $(t).setAttribute('aria-selected', on); $(p).classList.toggle('hidden', !on); } }
 $('#tabFetch').onclick = () => tab('Fetch');
 $('#tabOpen').onclick = () => tab('Open');
 
@@ -550,12 +708,12 @@ function parsePdb(t){
 }
 function buildChains(list){
   const map = new Map(), chains = [], n = list.length;
-  const X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), CI = new Int16Array(n), RI = new Int32Array(n), HV = new Uint8Array(n);
+  const X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), CI = new Int16Array(n), RI = new Int32Array(n), HV = new Uint8Array(n), NM = new Array(n);
   for (let k = 0; k < n; k++) {
     const a = list[k];
     let c = map.get(a.ch); if (!c) { c = { id: a.ch, res: [], rm: new Map(), idx: chains.length }; map.set(a.ch, c); chains.push(c); }
-    let r = c.rm.get(a.seq); if (!r) { r = { n: a.seq, name: a.comp, s: 0, k: 0, key: NaN, natoms: 0, ca: null, i: c.res.length }; c.rm.set(a.seq, r); c.res.push(r); }
-    r.natoms++;
+    let r = c.rm.get(a.seq); if (!r) { r = { n: a.seq, name: a.comp, s: 0, k: 0, key: NaN, natoms: 0, ca: null, i: c.res.length, a0: k, a1: k + 1 }; c.rm.set(a.seq, r); c.res.push(r); }
+    r.natoms++; r.a1 = k + 1; NM[k] = a.atom;
     if (isFinite(a.b)) { r.s += a.b; r.k++; if (a.atom === 'CA' || a.atom === "C1'") r.key = a.b; }
     if (a.atom === 'CA' || (!r.ca && a.atom === "C1'")) r.ca = [a.x, a.y, a.z];
     X[k] = a.x; Y[k] = a.y; Z[k] = a.z; CI[k] = c.idx; RI[k] = r.i;
@@ -574,7 +732,7 @@ function buildChains(list){
     delete c.rm;
   }
   if (mx > 0 && mx <= 1.0001) for (const c of chains) for (const r of c.res) r.p *= 100;
-  return { chains, atoms: { x: X, y: Y, z: Z, ci: CI, ri: RI, heavy: HV } };
+  return { chains, atoms: { x: X, y: Y, z: Z, ci: CI, ri: RI, heavy: HV, nm: NM } };
 }
 function readPae(o){
   if (!o) return null;
@@ -661,24 +819,26 @@ async function openFiles(list){
   }
   confs.push(...others);
   const pick = (arr, f) => arr.find(x => x.k.key === f.k.key) || arr.find(x => x.k.dir === f.k.dir && x.k.idx == null && f.k.idx == null) || (arr.length === 1 && structs.length === 1 ? arr[0] : null);
-  const models = structs.map(f => ({ file: f, sumF: pick(sums, f), confF: pick(confs, f), paeF: pick(paes, f) || (paes.length === 1 ? paes[0] : null), name: f.path.split('/').pop(), parsed: null, text: null }));
+  const models = structs.map(f => ({ file: f, sumF: pick(sums, f), confF: pick(confs, f), paeF: pick(paes, f) || (paes.length === 1 ? paes[0] : null), name: f.path.split('/').pop(), parsed: null }));
   models.sort((a, b) => (a.file.k.dir > b.file.k.dir ? 1 : a.file.k.dir < b.file.k.dir ? -1 : 0) || ((a.file.k.idx ?? -1) - (b.file.k.idx ?? -1)) || (/unrelaxed/.test(a.name) - /unrelaxed/.test(b.name)));
   for (const m of models) if (m.sumF) { try { m.summary = JSON.parse(await m.sumF.text()); } catch {} }
-  S.models = models; S.cmp = null; S.overlay = false; $('#ovlOn').checked = false;
+  S.models = models; S.setTok = ++setTok; S.cmp = null; S.overlay = false; $('#ovlOn').checked = false;
   $('#modelSel').innerHTML = models.map((m, i) => `<option value="${i}">${esc(m.name)}${i === 0 && models.length > 1 ? ' (top ranked)' : ''}</option>`).join('');
   $('#modelPick').classList.toggle('hidden', models.length < 2);
   await selectModel(0, false);
 }
 async function loadParsed(i){
   const m = S.models[i];
-  if (!m.parsed) {
-    m.text = await m.file.text();
-    const fmtName = /\.(pdb|ent)$/i.test(m.name) ? 'pdb' : 'mmcif';
-    m.format = fmtName;
-    m.parsed = await analyseAsync({ text: m.text, format: fmtName, summary: m.sumF ? await m.sumF.text() : null, conf: m.confF ? await m.confF.text() : null, paeJson: m.paeF ? await m.paeF.text() : null });
+  if (!m.parsed || m.parsed.lite) {
+    const text = await m.file.text();
+    m.format = /\.(pdb|ent)$/i.test(m.name) ? 'pdb' : 'mmcif';
+    if (!m.blob) m.blob = new Blob([text]);
+    m.parsed = await analyseAsync({ text, format: m.format, summary: m.sumF ? await m.sumF.text() : null, conf: m.confF ? await m.confF.text() : null, paeJson: m.paeF ? await m.paeF.text() : null });
   }
   return m;
 }
+/* keep only what the model table needs for models that are not on screen (PAE matrices are large) */
+function liteOthers(){ S.models.forEach((x, j) => { if (j !== S.cur && x.parsed && !x.parsed.lite) x.parsed = { chains: x.parsed.chains, scores: x.parsed.scores, lite: true }; }); }
 function describeSource(m){
   const n = m.name.toLowerCase();
   if (/^fold_.*_model_\d/.test(n)) return 'AlphaFold Server (AlphaFold 3) · ' + m.name;
@@ -691,8 +851,9 @@ async function selectModel(i, keep){
   const m = await loadParsed(i); S.cur = i; $('#modelSel').value = i;
   const p = m.parsed;
   const job = m.name.replace(/^fold_/, '').replace(/(_model_\d+)?\.(cif|mmcif|pdb|ent)$/i, '').replace(/_(un)?relaxed_rank_\d+.*$/i, '');
-  const model = { name: m.name, text: m.text, format: m.format, ...p, title: (/^model$/i.test(job) ? m.file.path.split('/').slice(-2, -1)[0] : job) || m.name, source: describeSource(m), idx: i };
+  const model = { name: m.name, blob: m.blob, format: m.format, ...p, title: (/^model$/i.test(job) ? m.file.path.split('/').slice(-2, -1)[0] : job) || m.name, source: describeSource(m), idx: i };
   await showModel(model, keep);
+  liteOthers();
 }
 $('#modelSel').onchange = e => { S.cmp = null; S.overlay = false; $('#ovlOn').checked = false; setMsg($('#cmpMsg'), ''); enqueue(() => selectModel(+e.target.value, true)); };
 
@@ -739,7 +900,7 @@ async function loadAfdb(acc){
   status('Reading model…');
   const p = await analyseAsync({ text, format, paeJson: paeJson ? JSON.stringify(paeJson) : null });
   if (p.chains.length === 1) p.chains[0].defName = e.gene || acc;
-  const model = { name: acc, text, format, ...p, title: (e.gene ? e.gene + ' · ' : '') + (e.uniprotDescription || acc),
+  const model = { name: acc, blob: new Blob([text]), format, ...p, title: (e.gene ? e.gene + ' · ' : '') + (e.uniprotDescription || acc),
     source: 'AlphaFold DB · ' + (e.organismScientificName || '') + ' · ' + acc + (e.latestVersion ? ' · v' + e.latestVersion : ''), afdb: acc };
   setMsg(msg, 'Loaded ' + acc + '. ');
   msg.insertAdjacentHTML('beforeend', `<a href="https://alphafold.ebi.ac.uk/entry/${esc(acc)}" target="_blank" rel="noopener">AlphaFold DB page</a> · <a href="https://www.uniprot.org/uniprotkb/${esc(acc)}/entry" target="_blank" rel="noopener">UniProt</a>`);
@@ -764,18 +925,18 @@ async function showModel(model, keep){
     const ps = c.res.map(r => r.p).filter(isFinite); c.plddt = ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : NaN;
   });
   S.chains = model.chains;
-  if (!same) { S.hl = []; hist.length = 0; }
+  if (!same) { S.hl = []; S.labels = []; S.pins = []; S.ifacePick = 0; hist.length = 0; fut.length = 0; }
   const polyRes = S.chains.filter(c => c.poly).flatMap(c => c.res).map(r => r.p).filter(isFinite);
   S.hasPlddt = polyRes.length > 0 && Math.max(...polyRes) - Math.min(...polyRes) > 0.01 && Math.max(...polyRes) <= 100.5;
   model.meanPlddt = S.hasPlddt ? polyRes.reduce((a, b) => a + b, 0) / polyRes.length : NaN;
   if (!same) S.initial = snap();
-  $('#tools').classList.remove('hidden'); $('#bar').classList.remove('hidden');
+  document.body.classList.add('has-model');
   computeInterfaces();
-  renderAll();
+  renderAll(); setSeq(SET.seq);
   await loadStructure(same);
   updUndo();
 }
-function renderAll(){ renderInfo(); renderChains(); renderPalettes(); renderColorSel(); renderLook(); renderHl(); renderIface(); renderLegend(); renderModels(); renderMeas(); drawPae(); drawPlddt(); }
+function renderAll(){ renderInfo(); renderChains(); renderPalettes(); renderColorSel(); renderLook(); renderHl(); renderIface(); renderLegend(); renderModels(); renderMeas(); renderLabels(); drawPae(); drawPlddt(); renderSeq(); }
 function renderInfo(){
   const m = S.m, sc = m.scores || {}, nPoly = S.chains.filter(c => c.poly).length;
   $('#title').textContent = m.title; $('#src').textContent = m.source;
@@ -811,11 +972,14 @@ function renderInfo(){
 /* ================= chains + palettes ================= */
 function paletteColors(){ if (SET.palette === 'mine') return store.get('fv-mycolors') || PALETTES.pastel[1]; return (PALETTES[SET.palette] || PALETTES.pastel)[1]; }
 function renderPalettes(){
-  const mine = store.get('fv-mycolors');
-  $('#palSel').innerHTML = '<option value="" disabled>Colour preset…</option>' + Object.entries(PALETTES).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join('') + (mine ? '<option value="mine">My colours</option>' : '');
-  $('#palSel').value = (SET.palette === 'mine' && !mine) ? 'pastel' : SET.palette;
+  const mine = store.get('fv-mycolors'), groups = {};
+  for (const [k, v] of Object.entries(PALETTES)) (groups[v[2]] ||= []).push(`<option value="${k}">${esc(v[0])}</option>`);
+  $('#palSel').innerHTML = Object.entries(groups).map(([g, o]) => `<optgroup label="${esc(g)}">${o.join('')}</optgroup>`).join('') + (mine ? '<optgroup label="Yours"><option value="mine">My colours</option></optgroup>' : '');
+  if (!(PALETTES[SET.palette] || (SET.palette === 'mine' && mine))) SET.palette = 'pastel';
+  $('#palSel').value = SET.palette;
+  $('#palSw').innerHTML = paletteColors().slice(0, 10).map(c => `<i style="background:${esc(c)}"></i>`).join('');
 }
-$('#palSel').onchange = e => { pushHist(); SET.palette = e.target.value; saveSet(); const pal = paletteColors(); S.chains.forEach((c, i) => { c.color = pal[i % pal.length]; store.set('fv-chain:' + hash(c.seq), { name: c.name, color: c.color }); }); renderChains(); recolor(); drawPae(); drawPlddt(); };
+$('#palSel').onchange = e => { pushHist(); SET.palette = e.target.value; saveSet(); const pal = paletteColors(); S.chains.forEach((c, i) => { c.color = pal[i % pal.length]; store.set('fv-chain:' + hash(c.seq), { name: c.name, color: c.color }); }); renderPalettes(); renderChains(); renderLegend(); if (hasPrims()) reload(); else recolor(); drawPae(); drawPlddt(); };
 $('#palSave').onclick = () => { store.set('fv-mycolors', S.chains.map(c => c.color)); SET.palette = 'mine'; saveSet(); renderPalettes(); };
 function renderChains(){
   $('#chainTable').innerHTML = S.chains.map((c, i) => `<tr>
@@ -828,15 +992,15 @@ function renderChains(){
 $('#chainTable').addEventListener('focusin', e => { if (e.target.dataset.k) pushHist(); });
 $('#chainTable').addEventListener('input', e => {
   const el = e.target, c = S.chains[+el.dataset.i]; if (!c) return;
-  if (el.dataset.k === 'color') { c.color = el.value; debounce('col', recolor, 120); drawPae(); drawPlddt(); }
-  if (el.dataset.k === 'name') { c.name = el.value; renderHlOptions(); renderIface(); if (SET.chainLabels) debounce('lab', () => enqueue(() => loadStructure(true)), 700); }
-  if (el.dataset.k === 'visible') { pushHist(); c.visible = el.checked; if (SET.chainLabels) enqueue(() => loadStructure(true)); else applyVisibility(); return; }
+  if (el.dataset.k === 'color') { c.color = el.value; debounce('col', SET.chainLabels && SET.labBoxes ? reload : recolor, 150); renderLegend(); drawPae(); drawPlddt(); }
+  if (el.dataset.k === 'name') { c.name = el.value; renderHlOptions(); renderIface(); renderLegend(); debounce('seq', renderSeq, 300); if (hasPrims()) debounce('lab', reload, 700); }
+  if (el.dataset.k === 'visible') { pushHist(); c.visible = el.checked; renderSeq(); if (hasPrims()) reload(); else applyVisibility(); return; }
   store.set('fv-chain:' + hash(c.seq), { name: c.name, color: c.color });
 });
 
 /* ================= look controls ================= */
 function renderColorSel(){
-  const opts = [['chain', 'Chain'], ['plddt', 'pLDDT confidence'], ['rainbow', SCHEMES.rainbow.name], ['hydro', SCHEMES.hydro.name]];
+  const opts = [['chain', 'Chain'], ['plddt', 'pLDDT confidence'], ['rainbow', SCHEMES.rainbow.name], ['hydro', SCHEMES.hydro.name], ['restype', SCHEMES.restype.name]];
   if (S.m?.cmax) opts.push(['contact', SCHEMES.contact.name]);
   if (S.cmp?.spread) opts.push(['spread', SCHEMES.spread.name]);
   if (!opts.some(o => o[0] === SET.colorBy) || (SET.colorBy === 'plddt' && !S.hasPlddt)) SET.colorBy = 'chain';
@@ -850,6 +1014,9 @@ function renderLook(){
   $('#fogOn').checked = SET.fog; $('#ligOn').checked = SET.lig; $('#seqOn').checked = SET.seq; $('#chainLab').checked = SET.chainLabels; $('#hlLab').checked = SET.hlLabels; $('#sticksOn').checked = SET.sticks; $('#ifaceSticks').checked = SET.ifaceSticks;
   $('#lightHint').textContent = SET.light === 'studio' ? 'Studio uses realistic light bouncing. If the view feels slow, switch back to Soft shadows.' : SET.light === 'flat' ? 'Outlined gives a flat, illustration-like look with dark edges.' : 'Soft shadows give the ChimeraX-style look.';
   $('#cutoff').value = SET.cutoff;
+  $('#chainLabSize').value = SET.chainLabSize; $('#chainLabSizeOut').textContent = '× ' + (+SET.chainLabSize).toFixed(1); $('#labBoxes').checked = SET.labBoxes; $('#labHl').checked = SET.labHl;
+  $('#resLabFmt').value = SET.resLabFmt; $('#resLabSize').value = SET.resLabSize; $('#resLabSizeOut').textContent = '× ' + (+SET.resLabSize).toFixed(1);
+  $('#ifaceLines').checked = SET.ifaceLines; $('#ifaceLabels').checked = SET.ifaceLabels; $('#slabOn').checked = SET.slab; $('#fastOn').checked = SET.fast;
   $('#exSize').value = SET.exSize; $('#exTrans').checked = SET.exTrans; $('#exTrim').checked = SET.exTrim; $('#legendSel').value = SET.legend; $('#legendSize').value = SET.legendSize;
   $('#movLen').value = SET.movLen; $('#movSize').value = SET.movSize; $('#movAxis').value = SET.movAxis; $('#movTurn').value = SET.movTurn;
   for (const [id, k] of [['#exSize','exSize'],['#legendSel','legend'],['#legendSize','legendSize'],['#movLen','movLen'],['#movSize','movSize'],['#movAxis','movAxis'],['#movTurn','movTurn']]) if (!$(id).value) { SET[k] = DEF[k]; $(id).value = DEF[k]; }
@@ -862,6 +1029,7 @@ seg('#segLight', 'light', () => { renderLook(); applyLight(); });
 seg('#segBg', 'bgMode', () => { renderLook(); applyLight(); styleLabels(); });
 seg('#segTheme', 'theme', applyTheme);
 $('#colorSel').onchange = e => { pushHist(); SET.colorBy = e.target.value; saveSet(); renderLegend(); recolor(); };
+$('#bgCol').onchange = () => styleLabels();
 $('#lowThr').onchange = e => { pushHist(); SET.lowThr = Math.max(10, Math.min(95, +e.target.value || 50)); saveSet(); if (SET.lowMode !== 'show') reload(); };
 $('#bgCol').oninput = e => { SET.bgCustom = e.target.value; saveSet(); applyLight(); };
 const bindChk = (id, key, after) => { $(id).onchange = e => { pushHist(); SET[key] = e.target.checked; saveSet(); after(); }; };
@@ -869,6 +1037,14 @@ bindChk('#fogOn', 'fog', () => applyLight());
 bindChk('#ligOn', 'lig', reload);
 bindChk('#seqOn', 'seq', () => setSeq(SET.seq));
 bindChk('#chainLab', 'chainLabels', reload);
+bindChk('#labBoxes', 'labBoxes', reload);
+bindChk('#labHl', 'labHl', () => { renderLabels(); renderSeq(); reload(); });
+bindChk('#ifaceLines', 'ifaceLines', reload);
+bindChk('#ifaceLabels', 'ifaceLabels', () => { renderLabels(); renderSeq(); reload(); });
+bindChk('#slabOn', 'slab', () => fixClip());
+bindChk('#fastOn', 'fast', () => applyLight());
+for (const [id, key, out] of [['#chainLabSize', 'chainLabSize', '#chainLabSizeOut'], ['#resLabSize', 'resLabSize', '#resLabSizeOut']]) { $(id).addEventListener('pointerdown', pushHist); $(id).addEventListener('keydown', pushHist); $(id).oninput = e => { SET[key] = +e.target.value; $(out).textContent = '× ' + SET[key].toFixed(1); saveSet(); debounce('labsize', reload, 220); }; }
+$('#resLabFmt').onchange = e => { pushHist(); SET.resLabFmt = e.target.value; saveSet(); renderLabels(); reload(); };
 bindChk('#hlLab', 'hlLabels', reload);
 bindChk('#sticksOn', 'sticks', reload);
 bindChk('#ifaceSticks', 'ifaceSticks', reload);
@@ -900,15 +1076,15 @@ function renderHl(){
   $('#hlCount').textContent = S.hl.length ? S.hl.length + ' active' : '';
 }
 function addHighlight(h, tag){ pushHist(); if (tag) { S.hl = S.hl.filter(x => x.tag !== tag); h.tag = tag; } S.hl.push(h); renderHl(); hlChanged(); }
-const hlChanged = () => { if (SET.sticks || SET.hlLabels) reload(); else recolor(); };
-$('#addHl').onclick = () => { const c = S.chains.find(c => c.poly); if (!c) return; const last = c.res[c.res.length - 1].n; addHighlight({ ch: c.id, from: Math.max(c.res[0].n, last - 8), to: last, color: '#d62728', label: '' }); };
+const hlChanged = () => { renderLabels(); if (SET.sticks || SET.hlLabels || SET.labHl) reload(); else recolor(); };
+$('#addHl').onclick = () => { const c = S.chains.find(c => c.poly); if (!c) return; const last = c.res[c.res.length - 1].n; addHighlight({ ch: c.id, from: Math.max(c.res[0].n, last - 8), to: last, color: HLC[S.hl.length % HLC.length], label: '' }); };
 $('#clearHl').onclick = () => { if (!S.hl.length) return; pushHist(); S.hl = []; renderHl(); hlChanged(); };
 $('#hlList').addEventListener('focusin', () => pushHist());
 $('#hlList').addEventListener('input', e => {
   const row = e.target.closest('.hl'); if (!row) return; const h = S.hl[+row.dataset.i], k = e.target.dataset.k;
   if (k === 'from' || k === 'to') h[k] = parseInt(e.target.value); else h[k] = e.target.value;
   if (k === 'label') { if (SET.hlLabels) debounce('hll', reload, 700); return; }
-  debounce('hl', (SET.sticks && k !== 'color') || (SET.hlLabels && k !== 'color') ? reload : recolor, 250);
+  debounce('hl', (k !== 'color' && (SET.sticks || SET.hlLabels || SET.labHl)) || (k === 'color' && SET.hlLabels) ? reload : recolor, 250);
 });
 $('#hlList').addEventListener('click', e => { if (e.target.dataset.k !== 'del') return; pushHist(); S.hl.splice(+e.target.closest('.hl').dataset.i, 1); renderHl(); hlChanged(); });
 
@@ -928,16 +1104,16 @@ function computeInterfaces(){
         if (b <= a || A.ci[b] === A.ci[a]) continue;
         const ddx = A.x[a] - A.x[b], ddy = A.y[a] - A.y[b], ddz = A.z[a] - A.z[b], d2 = ddx * ddx + ddy * ddy + ddz * ddz;
         if (d2 > c2) continue;
-        let ca = A.ci[a], ra = A.ri[a], cb = A.ci[b], rb = A.ri[b]; if (ca > cb) { [ca, cb] = [cb, ca]; [ra, rb] = [rb, ra]; }
-        const kk = ca + '|' + ra + '|' + cb + '|' + rb, old = pairs.get(kk); if (old === undefined || d2 < old) pairs.set(kk, d2);
+        let ca = A.ci[a], ra = A.ri[a], cb = A.ci[b], rb = A.ri[b], ia = a, ib = b; if (ca > cb) { [ca, cb] = [cb, ca]; [ra, rb] = [rb, ra]; [ia, ib] = [ib, ia]; }
+        const kk = ca + '|' + ra + '|' + cb + '|' + rb, old = pairs.get(kk); if (old === undefined || d2 < old[0]) pairs.set(kk, [d2, ia, ib]);
       }
     }
   }
   const groups = new Map();
-  for (const [kk, d2] of pairs) {
+  for (const [kk, v] of pairs) {
     const [ca, ra, cb, rb] = kk.split('|').map(Number), gk = ca + '|' + cb;
     let g = groups.get(gk); if (!g) groups.set(gk, g = { a: S.chains[ca], b: S.chains[cb], resA: new Set(), resB: new Set(), list: [] });
-    g.resA.add(ra); g.resB.add(rb); g.list.push({ ra, rb, d: Math.sqrt(d2) });
+    g.resA.add(ra); g.resB.add(rb); g.list.push({ ra, rb, d: Math.sqrt(v[0]), ia: v[1], ib: v[2] });
   }
   const pae = m.pae, tok = (c, r) => S.tok.get(c.id + '|' + r.n) ?? (c.poly ? undefined : S.tok.get(c.id + '|' + c.res[0].n));
   for (const g of groups.values()) {
@@ -947,32 +1123,36 @@ function computeInterfaces(){
     const pl = [...[...g.resA].map(i => g.a.res[i].p), ...[...g.resB].map(i => g.b.res[i].p)].filter(isFinite);
     g.plddt = pl.length ? pl.reduce((x, y) => x + y, 0) / pl.length : NaN;
     for (const p of g.list) { const ta = tok(g.a, g.a.res[p.ra]), tb = tok(g.b, g.b.res[p.rb]); p.pae = pae && ta != null && tb != null ? (pae.a[ta * pae.n + tb] + pae.a[tb * pae.n + ta]) / 2 : NaN; }
+    g.list.sort((x, y) => x.d - y.d);
     S.iface.push(g);
   }
   S.iface.sort((x, y) => y.list.length - x.list.length);
+  if (S.ifacePick >= S.iface.length) S.ifacePick = 0;
 }
 const toRanges = (c, idxs) => { const ns = [...idxs].map(i => c.res[i].n).sort((a, b) => a - b), out = []; for (const n of ns) { const l = out[out.length - 1]; if (l && n === l.e + 1) l.e = n; else out.push({ ch: c.id, b: n, e: n }); } return out; };
 const resList = (c, idxs) => [...idxs].sort((a, b) => a - b).map(i => { const r = c.res[i]; return (AA[r.name] || r.name) + r.n; }).join(', ');
 function renderIface(){
   const t = $('#ifaceTable');
   $('#ifaceCount').textContent = S.iface.length ? S.iface.length + ' found' : '';
-  if (!S.iface.length) { t.innerHTML = ''; $('#ifaceDetail').textContent = S.chains.length > 1 ? 'No chains touch at this distance.' : 'Interfaces need two or more chains.'; return; }
-  t.innerHTML = '<tr><th>Chains</th><th class="num">Residues</th><th class="num">iPAE</th><th class="num">pLDDT</th><th></th></tr>' + S.iface.map((g, i) => `<tr>
+  if (!S.iface.length) { t.innerHTML = `<tr><td class="hint">${S.chains.length > 1 ? 'No chains touch at this distance.' : 'Interfaces need two or more chains.'}</td></tr>`; renderContacts(); return; }
+  t.innerHTML = '<tr><th>Chains</th><th class="num">Residues</th><th class="num">iPAE</th><th class="num">pLDDT</th><th></th></tr>' + S.iface.map((g, i) => `<tr data-i="${i}" style="cursor:pointer${i === S.ifacePick ? ';font-weight:700' : ''}" title="Show this interface in the contacts table">
     <td><span class="dot" style="background:${esc(g.a.color)}"></span>${esc(g.a.name)} – <span class="dot" style="background:${esc(g.b.color)}"></span>${esc(g.b.name)}</td>
     <td class="num">${g.resA.size} + ${g.resB.size}</td><td class="num">${isFinite(g.ipae) ? fmt(g.ipae, 1) + ' Å' : '—'}</td><td class="num">${fmt(g.plddt, 0)}</td>
     <td style="text-align:right"><button class="btn small" data-i="${i}" data-k="show">Highlight</button></td></tr>`).join('');
-  $('#ifaceDetail').innerHTML = S.iface.slice(0, 6).map(g => `<p style="margin:8px 0 0"><b>${esc(g.a.name)}</b>: ${esc(resList(g.a, g.resA))}<br><b>${esc(g.b.name)}</b>: ${esc(resList(g.b, g.resB))}</p>`).join('');
+  renderContacts();
 }
 $('#ifaceTable').addEventListener('click', e => {
-  const b = e.target.closest('button[data-k=show]'); if (!b) return; const g = S.iface[+b.dataset.i];
+  const b = e.target.closest('button[data-k=show]');
+  if (!b) { const tr = e.target.closest('tr[data-i]'); if (tr && +tr.dataset.i !== S.ifacePick) { S.ifacePick = +tr.dataset.i; renderIface(); renderLabels(); if (SET.ifaceLines || SET.ifaceLabels || SET.ifaceSticks) reload(); } return; }
+  const g = S.iface[+b.dataset.i];
   pushHist(); S.hl = S.hl.filter(h => h.tag !== 'iface-a' && h.tag !== 'iface-b');
   S.hl.push({ ranges: toRanges(g.a, g.resA), color: '#d62728', label: g.a.name + ' at interface', tag: 'iface-a' }, { ranges: toRanges(g.b, g.resB), color: '#ff9f1c', label: g.b.name + ' at interface', tag: 'iface-b' });
   renderHl(); hlChanged();
 });
-$('#cutoff').onchange = e => { SET.cutoff = Math.max(2.5, Math.min(10, +e.target.value || 4)); saveSet(); computeInterfaces(); renderIface(); if (SET.ifaceSticks) reload(); };
+$('#cutoff').onchange = e => { SET.cutoff = Math.max(2.5, Math.min(10, +e.target.value || 4)); saveSet(); computeInterfaces(); renderIface(); renderLabels(); renderSeq(); if (SET.ifaceSticks || SET.ifaceLines || SET.ifaceLabels) reload(); };
 $('#ifaceCopy').onclick = async () => {
-  const rows = [['Chain 1', 'Residue 1', 'Chain 2', 'Residue 2', 'Min distance (Å)', 'PAE (Å)']];
-  for (const g of S.iface) for (const p of [...g.list].sort((x, y) => x.ra - y.ra || x.rb - y.rb)) { const r1 = g.a.res[p.ra], r2 = g.b.res[p.rb]; rows.push([g.a.name, r1.name + r1.n, g.b.name, r2.name + r2.n, p.d.toFixed(2), isFinite(p.pae) ? p.pae.toFixed(1) : '']); }
+  const rows = [['Chain 1', 'Residue 1', 'Atom 1', 'Chain 2', 'Residue 2', 'Atom 2', 'Min distance (Å)', 'PAE (Å)']], nm = S.m.atoms?.nm || [];
+  for (const g of S.iface) for (const p of g.list) { const r1 = g.a.res[p.ra], r2 = g.b.res[p.rb]; rows.push([g.a.name, r1.name + r1.n, nm[p.ia] || '', g.b.name, r2.name + r2.n, nm[p.ib] || '', p.d.toFixed(2), isFinite(p.pae) ? p.pae.toFixed(1) : '']); }
   try { await navigator.clipboard.writeText(rows.map(r => r.join('\t')).join('\n')); setMsg($('#ifaceMsg'), 'Copied ' + (rows.length - 1) + ' contacts. Paste into Excel.'); } catch { setMsg($('#ifaceMsg'), 'Copying is not allowed here.', true); }
 };
 
@@ -982,6 +1162,7 @@ function valueFn(by){
   if (by === 'plddt') return (c, r) => r.p;
   if (by === 'rainbow') return (c, r, i) => c.res.length > 1 ? i / (c.res.length - 1) : 0;
   if (by === 'hydro') return (c, r) => KD[AA[r.name]] ?? NaN;
+  if (by === 'restype') return (c, r) => RTYPE[AA[r.name]] ?? NaN;
   if (by === 'contact' && S.m.cmax) return (c, r) => { const t = S.tok.get(c.id + '|' + r.n); return t == null ? NaN : S.m.cmax[t]; };
   if (by === 'spread' && S.cmp?.spread) return (c, r) => S.cmp.spread.get(c.id + '|' + r.n) ?? NaN;
   return null;
@@ -1012,6 +1193,7 @@ function colorTheme(sticks){
     });
   }
   for (const h of S.hl) if (hlValid(h)) layers.push(layer(h.color, selRanges(hlRanges(h))));
+  const pinR = S.pins.flatMap(p => [{ ch: p.a, b: p.na, e: p.na }, { ch: p.b, b: p.nb, e: p.nb }]); if (pinR.length) layers.push(layer(PIN_COLOR, selRanges(pinR)));
   if (sticks) for (const [el, c] of [['N', '#3050F8'], ['O', '#FF0D0D'], ['S', '#E5C04A'], ['P', '#FF8000']]) layers.push(layer(c, selElement(el)));
   return { name: 'mvs-multilayer', params: { layers, background: 0xbbbbbb } };
 }
@@ -1023,44 +1205,45 @@ async function initViewer(){
     const PC = molstar.lib?.plugin?.PluginConfig, cfg = [];
     if (PC?.Viewport?.ShowIllumination) cfg.push([PC.Viewport.ShowIllumination, false]);
     if (PC?.Viewport?.ShowXR) cfg.push([PC.Viewport.ShowXR, 'never']);
-    viewer = await molstar.Viewer.create('mol', { layoutIsExpanded: false, layoutShowControls: true, layoutControlsDisplay: 'landscape', collapseRightPanel: true, layoutShowRemoteState: false, layoutShowSequence: true, layoutShowLog: false, layoutShowLeftPanel: false, collapseLeftPanel: true,
+    viewer = await molstar.Viewer.create('mol', { layoutIsExpanded: false, layoutShowControls: false, layoutShowRemoteState: false, layoutShowSequence: false, layoutShowLog: false, layoutShowLeftPanel: false, collapseLeftPanel: true,
       viewportShowExpand: false, viewportShowSelectionMode: false, viewportShowAnimation: false, viewportShowTrajectoryControls: false, viewportShowScreenshotControls: false, viewportShowSettings: false, viewportShowControls: false, viewportShowToggleFullscreen: false,
       pdbProvider: 'rcsb', config: cfg });
     applyLight();
-    setSeq(false);
-    viewer.plugin.behaviors.interaction.click.subscribe(onPick);
+    const pl = viewer.plugin;
+    pl.behaviors.interaction.click.subscribe(onPick);
+    pl.behaviors.interaction.hover.subscribe(onHover);
+    pl.canvas3d?.camera.stateChanged.subscribe(fixClip);
+    new ResizeObserver(() => { try { viewer.handleResize?.(); } catch {} }).observe($('#view'));
     $('#emptyNote').textContent = 'Use Fetch on the left, or drop an AlphaFold Server .zip, ColabFold files or a saved session anywhere on this page.';
   } catch (e) { console.error(e); viewer = null; $('#emptyNote').textContent = 'This browser cannot show 3D graphics (WebGL is off). Scores and plots still work.'; }
 }
 const viewerReady = initViewer();
 function rootUrl(ref){ const st = viewer.plugin.state.data; let c = st.cells.get(ref), guard = 0; while (c && guard++ < 40) { if (c.transform.transformer.id === 'ms-plugin.download') return c.transform.params.url || ''; const p = c.transform.parent; if (p === c.transform.ref) break; c = st.cells.get(p); } return ''; }
-const isMain = ref => /\/model\.(cif|pdb)$/.test(rootUrl(ref));
+const isMain = ref => rootUrl(ref).startsWith('fv://main/');
 async function applyColors(){
+  renderSeq();
   if (!viewer || !S.loaded) return;
   const pl = viewer.plugin, main = colorTheme(false), stick = colorTheme(true), b = pl.build(); let n = 0;
   pl.state.data.cells.forEach((c, ref) => {
-    if (c.transform.transformer.id !== 'ms-plugin.structure-representation-3d') return;
-    const t = c.transform.params?.type?.name; if (t === 'mvs-custom-label' || !isMain(ref)) return;
-    b.to(ref).update({ ...c.transform.params, colorTheme: t === 'ball-and-stick' ? stick : main }); n++;
+    if (c.transform.transformer.id !== 'ms-plugin.structure-representation-3d' || !isMain(ref)) return;
+    const p = c.transform.params, t = p?.type?.name; if (!t || t === 'mvs-custom-label') return;
+    /* where the camera cuts through the model, paint the cut a darker shade of the chain colour instead of flat grey */
+    const tp = p.type.params || {}, type = tp.interior && tp.interior.colorStrength === 0.3 ? p.type : { ...p.type, params: { ...tp, interior: { ...(tp.interior || {}), color: 0x3c3c3c, colorStrength: 0.3 } } };
+    b.to(ref).update({ ...p, type, colorTheme: t === 'ball-and-stick' ? stick : main }); n++;
   });
   if (n) await b.commit();
 }
-async function styleLabels(){
-  if (!viewer || !S.loaded) return;
-  const pl = viewer.plugin, b = pl.build(), dark = bgIsDark(); let n = 0;
-  pl.state.data.cells.forEach((c, ref) => {
-    const p = c.transform.params; if (c.transform.transformer.id !== 'ms-plugin.structure-representation-3d' || p?.type?.name !== 'mvs-custom-label') return;
-    b.to(ref).update({ ...p, type: { name: 'mvs-custom-label', params: { ...p.type.params, sizeFactor: 0.75, borderWidth: 0, background: true, backgroundColor: dark ? 0x26262b : 0xffffff, backgroundOpacity: 0.85, backgroundMargin: 0.3, offsetZ: 6 } }, colorTheme: { name: 'uniform', params: { value: dark ? 0xf2f2f5 : 0x141416 } } }); n++;
-  });
-  if (n) await b.commit().catch(() => {});
-}
-let spinning = false;
+let labDark = null;
+/* labels are drawn in the 3D scene; when the background flips between light and dark they are rebuilt in matching colours */
+function styleLabels(){ if (S.loaded && S.m && hasPrims() && labDark !== bgIsDark()) reload(); }
+let spinning = false, exporting = false;
 function applyLight(){
   $('#stage').style.background = bgColor();
   const c = viewer?.plugin?.canvas3d; if (!c) return;
-  const occ = { name: 'on', params: { samples: 32, multiScale: { name: 'on', params: { levels: [{ radius: 2, bias: 1 }, { radius: 5, bias: 1 }, { radius: 8, bias: 1 }, { radius: 11, bias: 1 }], nearThreshold: 10, farThreshold: 1500 } }, radius: 5, bias: 1, blurKernelSize: 11, blurDepthBias: 0.5, resolutionScale: 1, color: 0x000000, transparentThreshold: 0.4 } };
-  const off = { name: 'off', params: {} }, bg = hexInt(bgColor()), light = i => [{ inclination: 150, azimuth: 320, color: 0xffffff, intensity: i }];
-  const base = { camera: { helper: { axes: off } }, cameraFog: SET.fog ? { name: 'on', params: { intensity: 60 } } : { name: 'on', params: { intensity: 15 } }, trackball: { animate: spinning ? { name: 'spin', params: { speed: 0.08, axis: [0, -1, 0] } } : off } };
+  const fast = SET.fast && !exporting, off = { name: 'off', params: {} };
+  const occ = { name: 'on', params: { samples: fast ? 16 : 32, multiScale: fast ? off : { name: 'on', params: { levels: [{ radius: 2, bias: 1 }, { radius: 5, bias: 1 }, { radius: 8, bias: 1 }, { radius: 11, bias: 1 }], nearThreshold: 10, farThreshold: 1500 } }, radius: 5, bias: 1, blurKernelSize: fast ? 7 : 11, blurDepthBias: 0.5, resolutionScale: fast ? 0.5 : 1, color: 0x000000, transparentThreshold: 0.4 } };
+  const bg = hexInt(bgColor()), light = i => [{ inclination: 150, azimuth: 320, color: 0xffffff, intensity: i }];
+  const base = { multiSample: { mode: fast ? 'off' : 'temporal' }, camera: { helper: { axes: off } }, cameraFog: SET.fog ? { name: 'on', params: { intensity: 60 } } : { name: 'on', params: { intensity: 15 } }, trackball: { animate: spinning ? { name: 'spin', params: { speed: 0.08, axis: [0, -1, 0] } } : off } };
   try {
     if (SET.light === 'soft') c.setProps({ ...base, illumination: { enabled: false }, renderer: { backgroundColor: bg, ambientIntensity: 0.5, light: light(0.55) }, postprocessing: { occlusion: occ, outline: off, shadow: off } });
     else if (SET.light === 'flat') c.setProps({ ...base, illumination: { enabled: false }, renderer: { backgroundColor: bg, ambientIntensity: 0.85, light: light(0.25) }, postprocessing: { occlusion: { name: 'on', params: { ...occ.params, multiScale: off } }, outline: { name: 'on', params: { scale: 1, threshold: 0.33, color: bgIsDark() ? 0xdddddd : 0x1a1a1a, includeTransparent: true } }, shadow: off } });
@@ -1076,18 +1259,26 @@ const mvsSel = (ch, rs) => rs.map(r => ({ auth_asym_id: ch, beg_auth_seq_id: r.b
 function stickSelectors(){
   const out = [];
   if (SET.sticks) for (const h of S.hl) if (hlValid(h)) for (const r of hlRanges(h)) out.push({ auth_asym_id: r.ch, beg_auth_seq_id: r.b, end_auth_seq_id: r.e });
-  if (SET.ifaceSticks) for (const g of S.iface) for (const [c, set] of [[g.a, g.resA], [g.b, g.resB]]) if (c.poly) for (const r of toRanges(c, set)) out.push({ auth_asym_id: r.ch, beg_auth_seq_id: r.b, end_auth_seq_id: r.e });
+  const g = SET.ifaceSticks ? pickedIface() : null;
+  if (g) for (const [c, set] of [[g.a, g.resA], [g.b, g.resB]]) if (c.poly) for (const r of toRanges(c, set)) out.push({ auth_asym_id: r.ch, beg_auth_seq_id: r.b, end_auth_seq_id: r.e });
+  for (const p of S.pins) out.push({ auth_asym_id: p.a, auth_seq_id: p.na }, { auth_asym_id: p.b, auth_seq_id: p.nb });
   return out;
 }
 const OVL = ['#9a9aa6', '#b6a6e8', '#9fc7b5', '#d9b38c', '#a9c1dc'];
 function colMajor(R){ return [R[0][0], R[1][0], R[2][0], R[0][1], R[1][1], R[2][1], R[0][2], R[1][2], R[2][2]]; }
+let modelTok = 0, setTok = 0; const assetUrls = new Set();
+/* the structure is handed to Mol* once as an in-memory file at a fixed address, so a rebuild re-uses the parsed model instead of reading it again */
+function regAsset(url, blob, name){ if (assetUrls.has(url)) return; viewer.plugin.managers.asset.set({ kind: 'url', id: url, url }, new File([blob], name), { isStatic: true, tag: 'foldview' }); assetUrls.add(url); }
+function dropAssets(keep){ for (const url of [...assetUrls]) if (!keep.has(url)) { try { viewer.plugin.managers.asset.delete({ kind: 'url', id: url, url }); } catch {} assetUrls.delete(url); } }
 async function loadStructure(keepCamera){
   await viewerReady;
   if (!viewer) { status(''); return; }
   status('Building the 3D model…');
   const m = S.m, ext = m.format === 'pdb' ? 'pdb' : 'cif';
+  if (!m.url) m.url = 'fv://main/' + (++modelTok) + '.' + ext;
+  regAsset(m.url, m.blob, 'model.' + ext); const used = new Set([m.url]);
   const b = molstar.PluginExtensions.mvs.createBuilder();
-  const s = b.download({ url: 'model.' + ext }).parse({ format: m.format }).modelStructure();
+  const s = b.download({ url: m.url }).parse({ format: m.format }).modelStructure();
   const low = S.hasPlddt && SET.lowMode !== 'show';
   const reps = (comp, faded) => {
     const add = type => { const r = comp.representation({ type }); if (faded) r.opacity({ opacity: 0.2 }); return r; };
@@ -1097,24 +1288,23 @@ async function loadStructure(keepCamera){
   for (const c of S.chains.filter(c => c.poly)) {
     const { good, bad } = low ? splitRanges(c) : { good: null, bad: [] };
     const sel = low ? mvsSel(c.id, good) : { auth_asym_id: c.id };
-    if (!low || good.length) { const comp = s.component({ selector: sel }); reps(comp, false); if (SET.chainLabels && c.visible) comp.label({ text: c.name || c.id }); }
+    if (!low || good.length) reps(s.component({ selector: sel }), false);
     if (low && SET.lowMode === 'fade' && bad.length) reps(s.component({ selector: mvsSel(c.id, bad) }), true);
   }
   if (SET.lig) for (const c of S.chains.filter(c => !c.poly)) s.component({ selector: { auth_asym_id: c.id } }).representation({ type: 'ball_and_stick' });
   const st = stickSelectors(); if (st.length) s.component({ selector: st }).representation({ type: 'ball_and_stick' });
-  if (SET.hlLabels) for (const h of S.hl) if (hlValid(h)) s.component({ selector: hlRanges(h).map(r => ({ auth_asym_id: r.ch, beg_auth_seq_id: r.b, end_auth_seq_id: r.e })) }).label({ text: hlText(h) });
-  const files = [['model.' + ext, m.text]];
+  try { addPrimitives(s); } catch (e) { console.warn('labels', e); }
   if (S.overlay && S.cmp) S.cmp.items.forEach((it, k) => {
-    if (it.idx === S.cur || !it.R) return;
-    const e2 = it.format === 'pdb' ? 'pdb' : 'cif', nm = 'ovl' + k + '.' + e2; files.push([nm, it.text]);
-    b.download({ url: nm }).parse({ format: it.format }).modelStructure().transform({ rotation: colMajor(it.R), translation: it.t }).component({ selector: 'polymer' }).representation({ type: 'cartoon' }).color({ color: OVL[k % OVL.length] });
+    if (it.idx === S.cur || !it.R || !it.blob) return;
+    const e2 = it.format === 'pdb' ? 'pdb' : 'cif', url = 'fv://ovl/' + S.setTok + '-' + it.idx + '.' + e2; regAsset(url, it.blob, 'overlay.' + e2); used.add(url);
+    b.download({ url }).parse({ format: it.format }).modelStructure().transform({ rotation: colMajor(it.R), translation: it.t }).component({ selector: 'polymer' }).representation({ type: 'cartoon' }).color({ color: OVL[k % OVL.length] });
   });
   b.canvas({ background_color: bgColor() });
-  const z = zipStore([['index.mvsj', JSON.stringify(b.getState())], ...files]);
-  await viewer.loadMvsData(z, 'mvsx', { keepCamera: !!keepCamera });
-  S.loaded = true; S.meas = []; renderMeas();
-  applyLight(); await applyColors(); await styleLabels(); applyVisibility(); setSeq(SET.seq);
-  $('#empty').classList.add('hidden'); status('');
+  await viewer.loadMvsData(JSON.stringify(b.getState()), 'mvsj', { keepCamera: !!keepCamera });
+  dropAssets(used);
+  S.loaded = true; S.mainSt = null; S.meas = []; renderMeas();
+  applyLight(); await applyColors(); applyVisibility(); fixClip(); renderLabels();
+  $('#empty').classList.add('hidden'); modeStatus();
 }
 function setSubtreeHidden(ref, hide){
   const st = viewer.plugin.state.data;
@@ -1130,9 +1320,10 @@ function applyVisibility(){
     if (ids.length) setSubtreeHidden(ref, ids.every(id => hidden.has(id)));
   });
 }
-function setSeq(on){ try { viewer?.plugin?.layout?.setProps({ showControls: true, regionState: { ...viewer.plugin.layout.state.regionState, left: 'hidden', right: 'hidden', bottom: 'hidden', top: on ? 'full' : 'hidden' } }); } catch (e) { console.warn(e); } }
-$('#resetView').onclick = () => { try { viewer?.plugin?.managers?.camera?.reset(); } catch {} };
-$('#spinBtn').onclick = () => { spinning = !spinning; $('#spinBtn').setAttribute('aria-pressed', spinning); $('#spinBtn').textContent = spinning ? 'Stop spin' : 'Spin'; applyLight(); };
+function setSeq(on){ $('#seqbar').classList.toggle('hidden', !on); $('#tbSeq').setAttribute('aria-pressed', String(!!on)); $('#seqOn').checked = !!on; if (on) renderSeq(); }
+function setSpin(on){ spinning = on; $('#tbSpin').setAttribute('aria-pressed', String(on)); applyLight(); }
+/* Mol* keeps a thin clipping slab around whatever was last focused; zooming out then shows the model sliced open in grey. Keep the whole scene unless the user asks for the slab. */
+function fixClip(){ if (SET.slab) return; const cam = viewer?.plugin?.canvas3d?.camera; if (!cam) return; const s = cam.state; if (s.radiusMax > 0 && s.radius < s.radiusMax) s.radius = s.radiusMax; }
 
 /* ================= measuring ================= */
 let measuring = false, pick1 = null;
@@ -1149,12 +1340,14 @@ function setClickFocus(enabled){
   } catch (e) { console.warn(e); }
 }
 function setMeasure(on){
+  if (on && labelMode) setLabelMode(false);
   measuring = on; pick1 = null; if (viewer) setClickFocus(!on);
-  for (const id of ['#measBtn', '#measBtn2']) $(id).setAttribute('aria-pressed', on);
+  for (const id of ['#measBtn', '#tbMeasure']) $(id).setAttribute('aria-pressed', String(on));
   $('#measBtn').textContent = on ? 'Stop measuring' : 'Start measuring';
   try { viewer?.plugin?.managers?.interactivity?.setProps({ granularity: on ? 'element' : 'residue' }); } catch {}
   $('#measHint').textContent = on ? 'Click the first atom in the 3D view.' : 'Turn on, then click two atoms in the 3D view. Cartoon or Both style makes atoms easier to pick.';
   if (on) $('details[data-k=measure]').open = true;
+  modeStatus();
 }
 function atomInfo(loci){
   const L = molstar.lib.structure, loc = L.StructureElement.Loci.getFirstLocation(loci); if (!loc) return null;
@@ -1162,16 +1355,18 @@ function atomInfo(loci){
   return { label: `${chainName(ch)} ${P.atom.label_comp_id(loc)}${P.residue.auth_seq_id(loc)} ${P.atom.label_atom_id(loc)}`, pos: [P.atom.x(loc), P.atom.y(loc), P.atom.z(loc)] };
 }
 function onPick(e){
-  if (!measuring) return; const loci = e?.current?.loci; if (!loci || loci.kind !== 'element-loci') return;
+  const loci = e?.current?.loci; if (!loci || loci.kind !== 'element-loci') return;
+  if (labelMode) { try { const L = molstar.lib.structure, loc = L.StructureElement.Loci.getFirstLocation(loci), P = L.StructureProperties; if (loc) toggleLabel(P.chain.auth_asym_id(loc), P.residue.auth_seq_id(loc)); } catch (err) { console.warn(err); } return; }
+  if (!measuring) return;
   let info; try { info = atomInfo(loci); } catch { info = null; } if (!info) return;
-  if (!pick1) { pick1 = { loci, info }; $('#measHint').textContent = 'First atom: ' + info.label + '. Now click the second atom.'; return; }
+  if (!pick1) { pick1 = { loci, info }; $('#measHint').textContent = 'First atom: ' + info.label + '. Now click the second atom.'; modeStatus(); return; }
   const a = pick1, d = Math.hypot(a.info.pos[0] - info.pos[0], a.info.pos[1] - info.pos[1], a.info.pos[2] - info.pos[2]); pick1 = null;
   try { viewer.plugin.managers.structure.measurement.addDistance(a.loci, loci); } catch (err) { console.warn(err); }
   S.meas.push({ a: a.info.label, b: info.label, d }); renderMeas();
-  $('#measHint').textContent = 'Measured ' + d.toFixed(2) + ' Å. Click another atom to start a new measurement.';
+  $('#measHint').textContent = 'Measured ' + d.toFixed(2) + ' Å. Click another atom to start a new measurement.'; modeStatus();
 }
 function renderMeas(){ $('#measTable').innerHTML = S.meas.map(m => `<tr><td>${esc(m.a)} ↔ ${esc(m.b)}</td><td class="num">${m.d.toFixed(2)} Å</td></tr>`).join(''); }
-$('#measBtn').onclick = $('#measBtn2').onclick = () => setMeasure(!measuring);
+$('#measBtn').onclick = $('#tbMeasure').onclick = () => setMeasure(!measuring);
 $('#measClear').onclick = async () => {
   S.meas = []; renderMeas();
   try { const pl = viewer.plugin, b = pl.build(); for (const c of pl.managers.structure.measurement.state.distances) b.delete(c.transform.ref); await b.commit(); } catch {}
@@ -1335,39 +1530,319 @@ async function compareModels(){
   const ref = new Map(); for (const c of S.chains) if (c.poly) for (const r of c.res) if (r.ca) ref.set(c.id + '|' + r.n, r.ca);
   const items = [], devs = new Map();
   for (let i = 0; i < S.models.length; i++) {
-    const m = await loadParsed(i);
-    if (i === S.cur) { items.push({ idx: i, rmsd: 0, text: m.text, format: m.format }); continue; }
+    const m = S.models[i]; if (!m.parsed) await loadParsed(i);
+    if (i === S.cur) { items.push({ idx: i, rmsd: 0, blob: m.blob, format: m.format }); continue; }
     const P = [], Q = [], keys = [];
     for (const c of m.parsed.chains) if (c.poly) for (const r of c.res) { const k = c.id + '|' + r.n; if (r.ca && ref.has(k)) { P.push(r.ca); Q.push(ref.get(k)); keys.push(k); } }
-    if (P.length < 3) { items.push({ idx: i, rmsd: NaN, text: m.text, format: m.format }); continue; }
+    if (P.length < 3) { items.push({ idx: i, rmsd: NaN, blob: m.blob, format: m.format }); continue; }
     const sp = superpose(P, Q);
     sp.moved.forEach((p, k) => { const q = Q[k], d = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); const a = devs.get(keys[k]) || []; a.push(d); devs.set(keys[k], a); });
-    items.push({ idx: i, rmsd: sp.rmsd, R: sp.R, t: sp.t, text: m.text, format: m.format });
+    items.push({ idx: i, rmsd: sp.rmsd, R: sp.R, t: sp.t, blob: m.blob, format: m.format });
     setMsg(msg, 'Superposed ' + (i + 1) + ' of ' + S.models.length + '…');
   }
   const spread = new Map(); for (const [k, a] of devs) spread.set(k, a.reduce((x, y) => x + y, 0) / a.length);
-  S.cmp = { items, spread };
+  S.cmp = { items, spread }; liteOthers();
   const rs = items.filter(it => it.idx !== S.cur && isFinite(it.rmsd)).map(it => it.rmsd);
-  setMsg(msg, rs.length ? `Done. RMSD to the shown model: ${fmt(Math.min(...rs))}–${fmt(Math.max(...rs))} Å. Colour by “Model agreement” is now in Look.` : 'Could not match residues between models.');
+  setMsg(msg, rs.length ? `Done. RMSD to the shown model: ${fmt(Math.min(...rs))}–${fmt(Math.max(...rs))} Å. Colour by “Model agreement” is now in Style → Representation.` : 'Could not match residues between models.');
   renderModels(); renderColorSel();
   if (S.overlay) await loadStructure(true);
 }
 $('#ovlOn').onchange = e => { S.overlay = e.target.checked; if (S.overlay && SET.rep === 'surface') setMsg($('#cmpMsg'), 'Tip: the overlaid models are drawn as cartoons, so switch Style to Cartoon to see them clearly.'); enqueue(async () => { if (S.overlay && !S.cmp) await compareModels(); await loadStructure(true); }); };
 
+/* ================= labels: chains, residues, contact distances ================= */
+const PIN_COLOR = '#ffc400';
+const AA3 = r => AA[r.name] && r.name.length === 3 ? r.name[0] + r.name.slice(1).toLowerCase() : r.name;
+const chainById = id => S.chains.find(c => c.id === id);
+const resOf = (c, n) => { if (!c) return null; if (!c._byN) c._byN = new Map(c.res.map(r => [r.n, r])); return c._byN.get(n) || null; };
+const labKey = (ch, n) => ch + '|' + n;
+const resName = (c, r) => c.poly ? AA3(r) + r.n : r.name;
+function resText(c, r){
+  const f = SET.resLabFmt, one = AA[r.name] || NUC[r.name];
+  const base = !c.poly ? r.name : (f === 'short' || f === 'chain') ? (one || r.name) + r.n : AA3(r) + r.n;
+  return f === 'chain' || f === 'chainLong' ? (c.name || c.id) + ' ' + base : base;
+}
+function resAtoms(c, r){ const A = S.m?.atoms, out = []; if (!A || r.a0 == null) return out; for (let k = r.a0; k < r.a1; k++) if (A.ci[k] === c.idx && A.ri[k] === r.i) out.push(k); return out; }
+const apos = k => [S.m.atoms.x[k], S.m.atoms.y[k], S.m.atoms.z[k]];
+function resPos(c, r){ const A = S.m.atoms; let x = 0, y = 0, z = 0, n = 0; for (const k of resAtoms(c, r)) { if (!A.heavy[k]) continue; x += A.x[k]; y += A.y[k]; z += A.z[k]; n++; } return n ? [x / n, y / n, z / n] : (r.ca || null); }
+function closestPair(c1, r1, c2, r2){
+  const A = S.m.atoms, a = resAtoms(c1, r1).filter(k => A.heavy[k]), b = resAtoms(c2, r2).filter(k => A.heavy[k]); let best = [Infinity, -1, -1];
+  for (const i of a) for (const j of b) { const d = (A.x[i] - A.x[j]) ** 2 + (A.y[i] - A.y[j]) ** 2 + (A.z[i] - A.z[j]) ** 2; if (d < best[0]) best = [d, i, j]; }
+  return best[1] < 0 ? null : { d: Math.sqrt(best[0]), ia: best[1], ib: best[2] };
+}
+const centre = pts => [0, 1, 2].map(i => pts.reduce((a, p) => a + p[i], 0) / pts.length);
+function chainGeom(c){
+  let pts = c.poly ? c.res.map(r => r.ca).filter(Boolean) : []; if (!pts.length) pts = c.res.map(r => resPos(c, r)).filter(Boolean);
+  if (!pts.length) return null; const cen = centre(pts); let s2 = 0, mx = 0;
+  for (const p of pts) { const d2 = (p[0] - cen[0]) ** 2 + (p[1] - cen[1]) ** 2 + (p[2] - cen[2]) ** 2; s2 += d2 / pts.length; if (d2 > mx) mx = d2; }
+  return { cen, rg: Math.sqrt(s2), rmax: Math.sqrt(mx) };
+}
+const lum = h => { const v = hexInt(h); return ((v >> 16) * 0.299 + ((v >> 8) & 255) * 0.587 + (v & 255) * 0.114) / 255; };
+const mixHex = (h, t, w) => { const a = hexInt(h), b = hexInt(t), f = (x, y) => Math.round(x + (y - x) * w); return '#' + [f(a >> 16, b >> 16), f((a >> 8) & 255, (b >> 8) & 255), f(a & 255, b & 255)].map(x => x.toString(16).padStart(2, '0')).join(''); };
+const okPos = p => p && p.length === 3 && p.every(Number.isFinite);
+function pickedIface(){ return S.iface[S.ifacePick] || S.iface[0] || null; }
+function ifaceResidues(g, cap){ const seen = new Map(); for (const p of g.list) { for (const [c, ri] of [[g.a, p.ra], [g.b, p.rb]]) { const k = c.idx + '|' + ri; if (!seen.has(k)) seen.set(k, { c, r: c.res[ri] }); } if (seen.size >= cap) break; } return [...seen.values()]; }
+function residueLabels(){
+  const out = new Map(); if (!S.m) return [];
+  const add = (c, r) => { if (c && r && c.visible) out.set(labKey(c.id, r.n), { c, r }); };
+  for (const l of S.labels) { const c = chainById(l.ch); add(c, resOf(c, l.n)); }
+  if (SET.labHl) { let k = 0; for (const h of S.hl) if (hlValid(h)) for (const rg of hlRanges(h)) { const c = chainById(rg.ch); if (c) for (const r of c.res) if (r.n >= rg.b && r.n <= rg.e && k++ < 80) add(c, r); } }
+  if (SET.ifaceLabels) { const g = pickedIface(); if (g) for (const x of ifaceResidues(g, 80)) add(x.c, x.r); }
+  for (const p of S.pins) { const ca = chainById(p.a), cb = chainById(p.b); add(ca, resOf(ca, p.na)); add(cb, resOf(cb, p.nb)); }
+  return [...out.values()];
+}
+function contactLines(){
+  const out = [];
+  for (const p of S.pins) { const ca = chainById(p.a), cb = chainById(p.b), ra = resOf(ca, p.na), rb = resOf(cb, p.nb); if (!ra || !rb || !ca.visible || !cb.visible) continue; const cp = closestPair(ca, ra, cb, rb); if (cp) out.push({ p1: apos(cp.ia), p2: apos(cp.ib), d: cp.d, pin: true }); }
+  if (SET.ifaceLines) { const g = pickedIface(); if (g && g.a.visible && g.b.visible) for (const p of g.list.slice(0, 40)) if (p.ia != null) out.push({ p1: apos(p.ia), p2: apos(p.ib), d: p.d }); }
+  return out;
+}
+const hasPrims = () => !!(SET.chainLabels || SET.hlLabels || S.labels.length || S.pins.length || SET.ifaceLines || SET.ifaceLabels || (SET.labHl && S.hl.length));
+function addPrimitives(s){
+  labDark = bgIsDark();
+  if (!S.m?.atoms) return;
+  const dark = labDark, ink = dark ? '#f2f2f5' : '#141416', paper = dark ? '#26262b' : '#ffffff', rs = +SET.resLabSize || 1;
+  if (SET.chainLabels) {
+    const all = S.chains.filter(c => c.poly).flatMap(c => c.res.map(r => r.ca).filter(Boolean)); let R = 30;
+    if (all.length) { const cen = centre(all); R = Math.sqrt(Math.max(...all.map(p => (p[0] - cen[0]) ** 2 + (p[1] - cen[1]) ** 2 + (p[2] - cen[2]) ** 2))); }
+    const base = Math.max(3, Math.min(10, R / 8)) * (+SET.chainLabSize || 1);
+    for (const c of S.chains) {
+      if (!c.visible || c.type === 'ion' || (!c.poly && !SET.lig)) continue;
+      const g = chainGeom(c); if (!g || !okPos(g.cen)) continue;
+      const tint = dark ? mixHex(c.color, '#ffffff', 0.25) : (lum(c.color) > 0.5 ? mixHex(c.color, '#000000', 0.5) : c.color);
+      const grp = s.primitives(SET.labBoxes ? { label_background_color: paper, label_color: tint } : { label_color: ink });
+      grp.label({ position: g.cen, text: c.name || c.id, label_size: c.poly ? base : base * 0.55, label_offset: Math.min(g.rmax, 1.6 * g.rg) + 2 });
+    }
+  }
+  if (SET.hlLabels) for (const h of S.hl) {
+    if (!hlValid(h)) continue; const pts = [];
+    for (const rg of hlRanges(h)) { const c = chainById(rg.ch); if (c?.visible) for (const r of c.res) if (r.n >= rg.b && r.n <= rg.e) { const p = r.ca || resPos(c, r); if (p) pts.push(p); } }
+    if (!pts.length) continue;
+    s.primitives({ label_background_color: h.color, label_color: lum(h.color) > 0.55 ? '#141416' : '#ffffff' }).label({ position: centre(pts), text: hlText(h), label_size: 2.6 * rs, label_offset: 5 });
+  }
+  const labs = residueLabels().map(x => ({ ...x, p: resPos(x.c, x.r) })).filter(x => okPos(x.p));
+  if (labs.length) { const grp = s.primitives({ label_background_color: paper, label_color: ink }); const off = SET.rep === 'surface' || SET.rep === 'spheres' ? 6 : 3; for (const x of labs) grp.label({ position: x.p, text: resText(x.c, x.r), label_size: 2 * rs, label_offset: off }); }
+  const lines = contactLines();
+  if (lines.length) { const grp = s.primitives({ color: '#e0a800', label_color: ink, label_background_color: paper }); for (const L of lines) grp.distance({ start: L.p1, end: L.p2, radius: L.pin ? 0.1 : 0.06, dash_length: 0.22, color: L.pin ? '#ff8c00' : '#e0a800', label_template: L.d.toFixed(1) + ' Å', label_size: (L.pin ? 1.5 : 1.1) * rs }); }
+}
+
+/* residue labels: typed list, chips, and the label tool */
+function renderLabels(){
+  if (!S.m) return;
+  $('#labList').innerHTML = S.labels.map((l, i) => { const c = chainById(l.ch), r = resOf(c, l.n); return `<span class="chip">${esc(c && r ? (c.name || c.id) + ' ' + resName(c, r) : l.ch + ':' + l.n)}<button data-i="${i}" aria-label="Remove label">×</button></span>`; }).join('');
+  const n = residueLabels().length + (SET.chainLabels ? 1 : 0); $('#labCount').textContent = n ? 'on' : '';
+}
+function parseResList(txt){
+  const out = [], bad = [], poly = S.chains.filter(c => c.poly);
+  for (let tok of txt.split(/[,;\n]+/)) {
+    tok = tok.trim(); if (!tok) continue;
+    const m = tok.match(/^(?:(.*?)\s*[:\s]\s*)?(-?\d+)(?:\s*(?:-|–|to|\.\.)\s*(-?\d+))?$/i);
+    if (!m) { bad.push(tok); continue; }
+    const nm = (m[1] || '').trim(); let c = null;
+    if (nm) c = S.chains.find(x => x.id === nm) || S.chains.find(x => x.id.toLowerCase() === nm.toLowerCase()) || S.chains.find(x => (x.name || '').toLowerCase() === nm.toLowerCase());
+    else if (poly.length === 1) c = poly[0];
+    if (!c) { bad.push(tok); continue; }
+    const b = Math.min(+m[2], m[3] != null ? +m[3] : +m[2]), e = Math.max(+m[2], m[3] != null ? +m[3] : +m[2]); let hit = 0;
+    for (const r of c.res) if (r.n >= b && r.n <= e) { out.push({ ch: c.id, n: r.n }); hit++; }
+    if (!hit) bad.push(tok);
+  }
+  return { out, bad };
+}
+$('#labAdd').onclick = () => {
+  if (!S.m) return; const { out, bad } = parseResList($('#labInput').value);
+  const hint = S.chains.filter(c => c.poly).length > 1 ? ' Write chain:number, like ' + (S.chains[0]?.id || 'A') + ':12 or ' + (S.chains[0]?.name || 'A') + ':10-15.' : '';
+  if (!out.length) { setMsg($('#labMsg'), bad.length ? 'Not found: ' + bad.join(', ') + '.' + hint : 'Type residues to label first.', !!bad.length); return; }
+  pushHist(); const have = new Set(S.labels.map(l => labKey(l.ch, l.n))); let added = 0;
+  for (const l of out) { if (S.labels.length >= 300) break; if (!have.has(labKey(l.ch, l.n))) { S.labels.push(l); have.add(labKey(l.ch, l.n)); added++; } }
+  setMsg($('#labMsg'), 'Added ' + added + ' label' + (added === 1 ? '' : 's') + '.' + (bad.length ? ' Not found: ' + bad.join(', ') + '.' + hint : ''), !!bad.length);
+  $('#labInput').value = ''; renderLabels(); renderSeq(); reload();
+};
+$('#labInput').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#labAdd').click(); } };
+$('#labList').onclick = e => { const b = e.target.closest('button[data-i]'); if (!b) return; pushHist(); S.labels.splice(+b.dataset.i, 1); renderLabels(); renderSeq(); reload(); };
+$('#labClear').onclick = () => { if (!S.labels.length) return; pushHist(); S.labels = []; setMsg($('#labMsg'), ''); renderLabels(); renderSeq(); reload(); };
+function toggleLabel(ch, n){
+  const c = chainById(ch), r = resOf(c, n); if (!r) return;
+  pushHist(); const i = S.labels.findIndex(l => l.ch === ch && l.n === n);
+  if (i >= 0) S.labels.splice(i, 1); else S.labels.push({ ch, n });
+  toast((i >= 0 ? 'Removed label ' : 'Labelled ') + (c.name || c.id) + ' ' + resName(c, r));
+  renderLabels(); renderSeq(); reload();
+}
+let labelMode = false;
+function setLabelMode(on){
+  if (on && measuring) setMeasure(false);
+  labelMode = on; if (viewer) setClickFocus(!on);
+  try { viewer?.plugin?.managers?.interactivity?.setProps({ granularity: 'residue' }); } catch {}
+  $('#tbLabel').setAttribute('aria-pressed', String(on)); seqModeText(); modeStatus();
+}
+function modeStatus(){ status(labelMode ? 'Label tool: click residues to add or remove labels (Esc to stop)' : measuring ? $('#measHint').textContent : ''); }
+let toastT = 0; function toast(t){ status(t); clearTimeout(toastT); toastT = setTimeout(modeStatus, 2600); }
+
+/* interface contacts table: one row per residue pair, closest heavy atoms */
+const contactKey = (g, p) => g.a.id + ':' + g.a.res[p.ra].n + '|' + g.b.id + ':' + g.b.res[p.rb].n;
+function renderContacts(){
+  const wrap = $('#contactWrap'); if (!S.iface.length || !S.m?.atoms) { wrap.classList.add('hidden'); return; } wrap.classList.remove('hidden');
+  $('#ifacePick').innerHTML = S.iface.map((g, i) => `<option value="${i}">${esc(g.a.name)} – ${esc(g.b.name)} · ${g.list.length} contacts</option>`).join('');
+  $('#ifacePick').value = S.ifacePick;
+  const g = pickedIface(), pins = new Set(S.pins.map(p => p.key)), nm = S.m.atoms.nm || [], rows = g.list.slice(0, 500);
+  $('#contactTable').innerHTML = `<tr><th><span class="dot" style="background:${esc(g.a.color)}"></span>${esc(g.a.name)}</th><th><span class="dot" style="background:${esc(g.b.color)}"></span>${esc(g.b.name)}</th><th>Atoms</th><th class="num">Distance</th><th class="num">PAE</th></tr>` +
+    rows.map((p, k) => { const r1 = g.a.res[p.ra], r2 = g.b.res[p.rb]; return `<tr class="c${pins.has(contactKey(g, p)) ? ' on' : ''}" data-k="${k}"><td>${esc(resName(g.a, r1))}</td><td>${esc(resName(g.b, r2))}</td><td style="color:var(--mute)">${esc(nm[p.ia] || '')}–${esc(nm[p.ib] || '')}</td><td class="num"><span class="dist"${p.d <= 3.5 ? ' style="color:var(--accent)"' : ''}>${p.d.toFixed(2)} Å</span></td><td class="num">${isFinite(p.pae) ? p.pae.toFixed(1) : '—'}</td></tr>`; }).join('') +
+    (g.list.length > rows.length ? `<tr><td colspan="5" class="hint">Showing the ${rows.length} closest of ${g.list.length}. “Copy contacts table” copies all of them.</td></tr>` : '');
+}
+$('#ifacePick').onchange = e => { S.ifacePick = +e.target.value; renderIface(); renderLabels(); if (SET.ifaceLines || SET.ifaceLabels || SET.ifaceSticks) reload(); };
+$('#contactTable').addEventListener('click', e => {
+  const tr = e.target.closest('tr.c'); if (!tr) return; const g = pickedIface(), p = g?.list[+tr.dataset.k]; if (!p) return;
+  const key = contactKey(g, p), i = S.pins.findIndex(x => x.key === key); pushHist();
+  if (i >= 0) S.pins.splice(i, 1); else S.pins.push({ key, a: g.a.id, na: g.a.res[p.ra].n, b: g.b.id, nb: g.b.res[p.rb].n });
+  renderContacts(); renderLabels(); renderSeq();
+  enqueue(async () => { await loadStructure(true); if (i < 0) { focusPoints([apos(p.ia), apos(p.ib), resPos(g.a, g.a.res[p.ra]), resPos(g.b, g.b.res[p.rb])].filter(okPos), 6); if (SET.rep === 'surface' || SET.rep === 'spheres') toast('Tip: contacts sit inside the surface. Style → Both or Cartoon shows the side chains and distance line.'); } });
+});
+$('#pinClear').onclick = () => { if (!S.pins.length) return; pushHist(); S.pins = []; renderContacts(); renderLabels(); renderSeq(); reload(); };
+function focusPoints(pts, pad = 5){
+  const cam = viewer?.plugin?.managers?.camera; if (!cam || !pts.length) return;
+  const c = centre(pts), r = Math.max(...pts.map(p => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]))) + pad;
+  try { cam.focusSphere({ center: c, radius: r }, { durationMs: 450 }); } catch (e) { console.warn(e); }
+}
+function focusIface(){ const g = pickedIface(); if (g) focusPoints(ifaceResidues(g, 400).map(x => x.r.ca || resPos(x.c, x.r)).filter(okPos), 3); }
+
+/* ================= sequence bar ================= */
+const seqHidden = new Set(); let seqHovering = false, seqDrag = null, seqHovEl = null;
+const seqEl = $('#seqScroll');
+function seqModeText(){ $('#seqMode').textContent = labelMode ? 'Click a residue to label it' : 'Drag to highlight · click to zoom · underline = interface'; }
+function renderSeq(){
+  if (!S.m || $('#seqbar').classList.contains('hidden')) return;
+  const poly = S.chains.filter(c => c.poly), by = SET.colorBy, val = by !== 'chain' ? valueFn(by) : null;
+  $('#seqChips').innerHTML = poly.length > 1 ? poly.map(c => `<button data-ch="${esc(c.id)}" aria-pressed="${!seqHidden.has(c.id)}" title="Show or hide this chain in the sequence bar"><i style="background:${esc(c.color)}"></i>${esc(c.name)}</button>`).join('') : '';
+  seqModeText();
+  const hlMap = new Map(); for (const h of S.hl) if (hlValid(h)) for (const rg of hlRanges(h)) for (let n = rg.b; n <= rg.e; n++) hlMap.set(labKey(rg.ch, n), h.color);
+  for (const p of S.pins) { hlMap.set(labKey(p.a, p.na), PIN_COLOR); hlMap.set(labKey(p.b, p.nb), PIN_COLOR); }
+  const ifs = new Set(); for (const g of S.iface) { for (const i of g.resA) ifs.add(labKey(g.a.id, g.a.res[i].n)); for (const i of g.resB) ifs.add(labKey(g.b.id, g.b.res[i].n)); }
+  const labs = new Set(residueLabels().map(x => labKey(x.c.id, x.r.n))), parts = [];
+  for (const c of poly) {
+    if (seqHidden.has(c.id)) continue;
+    parts.push(`<div class="srow" data-ci="${c.idx}"${c.visible ? '' : ' style="opacity:.45"'}><div class="slab" title="${esc(c.name)}"><i style="background:${esc(c.color)}"></i>${esc(c.name)}</div><div class="cells">`);
+    c.res.forEach((r, i) => {
+      const k = labKey(c.id, r.n), v = val ? val(c, r, i) : NaN, col = val && isFinite(v) ? binOf(by, v).c : c.color, hl = hlMap.get(k);
+      const pl = S.hasPlddt && isFinite(r.p) ? binOf('plddt', r.p).c : 'transparent', cls = (hl ? 'shl' : '') + (ifs.has(k) ? ' if' : '') + (labs.has(k) ? ' lb' : '');
+      parts.push(`<i data-r="${i}"${r.n % 10 === 0 || i === 0 ? ` data-num="${r.n}"` : ''}${cls ? ` class="${cls}"` : ''}${hl ? ` style="--hlc:${hl}"` : ''}><em style="background:${col}66">${AA[r.name] || NUC[r.name] || 'X'}</em><u style="background:${pl}"></u></i>`);
+    });
+    parts.push('</div></div>');
+  }
+  seqEl.innerHTML = parts.join(''); seqHovEl = null;
+}
+$('#seqChips').onclick = e => { const b = e.target.closest('button[data-ch]'); if (!b) return; const id = b.dataset.ch; seqHidden.has(id) ? seqHidden.delete(id) : seqHidden.add(id); renderSeq(); };
+$('#seqClose').onclick = () => { SET.seq = false; saveSet(); setSeq(false); };
+$('#tbSeq').onclick = () => { SET.seq = !SET.seq; saveSet(); setSeq(SET.seq); };
+const cellOf = t => { const el = t?.closest?.('.cells i'); if (!el) return null; const c = S.chains[+el.closest('.srow').dataset.ci]; const i = +el.dataset.r; return c ? { el, c, r: c.res[i], i } : null; };
+function markSeqHover(c, r, el){ if (seqHovEl) seqHovEl.classList.remove('hov'); seqHovEl = null; if (!c || !r) return; el = el || seqEl.querySelector(`.srow[data-ci="${c.idx}"] .cells`)?.children[r.i]; if (el) { el.classList.add('hov'); seqHovEl = el; } }
+function mainStructure(){
+  if (S.mainSt) return S.mainSt;
+  const hs = viewer?.plugin?.managers?.structure?.hierarchy?.current?.structures || [];
+  for (const s of hs) if (isMain(s.cell.transform.ref) && s.cell.obj?.data) return (S.mainSt = s.cell.obj.data);
+  return hs[0]?.cell.obj?.data || null;
+}
+function lociFor(keys){
+  const st = mainStructure(); if (!st) return null;
+  const L = molstar.lib.structure, P = L.StructureProperties;
+  const q = L.Queries.generators.atoms({ residueTest: ctx => keys.has(P.chain.auth_asym_id(ctx.element) + '|' + P.residue.auth_seq_id(ctx.element)) });
+  return L.StructureSelection.toLociWithSourceUnits(L.StructureQuery.run(q, st));
+}
+let hovRaf = 0, hovWant = null;
+function hover3d(c, r){
+  hovWant = c && r ? labKey(c.id, r.n) : null; if (hovRaf) return;
+  hovRaf = requestAnimationFrame(() => { hovRaf = 0; const pl = viewer?.plugin; if (!pl || !S.loaded) return;
+    try { const hl = pl.managers.interactivity.lociHighlights; if (!hovWant) hl.clearHighlights(); else { const loci = lociFor(new Set([hovWant])); if (loci) hl.highlightOnly({ loci }); } } catch (e) { console.warn(e); } });
+}
+function paintSeqDrag(){
+  for (const el of seqEl.querySelectorAll('.cells i.sel')) el.classList.remove('sel'); if (!seqDrag) return;
+  const row = seqEl.querySelector(`.srow[data-ci="${seqDrag.start.c.idx}"] .cells`); if (!row) return;
+  const a = Math.min(seqDrag.start.i, seqDrag.end.i), b = Math.max(seqDrag.start.i, seqDrag.end.i); for (let k = a; k <= b; k++) row.children[k]?.classList.add('sel');
+}
+seqEl.addEventListener('pointerover', e => { const x = cellOf(e.target); if (!x) return; seqHovering = true; if (seqDrag && seqDrag.start.c === x.c) { seqDrag.end = x; paintSeqDrag(); } hover3d(x.c, x.r); setChip(x.c, x.r); markSeqHover(x.c, x.r, x.el); });
+seqEl.addEventListener('pointerleave', () => { seqHovering = false; hover3d(null); setChip(null); markSeqHover(null); });
+seqEl.addEventListener('pointerdown', e => { if (e.button !== 0) return; const x = cellOf(e.target); if (!x) return; e.preventDefault(); seqDrag = { start: x, end: x }; paintSeqDrag(); });
+addEventListener('pointerup', () => {
+  const d = seqDrag; if (!d) return; seqDrag = null; paintSeqDrag(); const c = d.start.c;
+  if (d.start.i === d.end.i) {
+    if (labelMode) { toggleLabel(c.id, d.start.r.n); return; }
+    const p = resPos(c, d.start.r); if (okPos(p)) focusPoints([p], 9);
+    toast((c.name || c.id) + ' ' + resName(c, d.start.r) + (S.hasPlddt && isFinite(d.start.r.p) ? ' · pLDDT ' + fmt(d.start.r.p, 1) : ''));
+    return;
+  }
+  const a = Math.min(d.start.i, d.end.i), b = Math.max(d.start.i, d.end.i);
+  addHighlight({ ch: c.id, from: c.res[a].n, to: c.res[b].n, color: HLC[S.hl.length % HLC.length], label: '' });
+  toast('Highlighted ' + (c.name || c.id) + ' ' + c.res[a].n + '–' + c.res[b].n + ' (edit it in Analyse → Highlight residues)');
+});
+
+/* ================= hover chip (bottom left of the 3D view) ================= */
+function setChip(c, r, extra){
+  const el = $('#hoverChip'); if (!c) { el.innerHTML = ''; return; }
+  const pl = r && S.hasPlddt && isFinite(r.p) ? `<span>pLDDT ${fmt(r.p, 1)}</span>` : '';
+  el.innerHTML = `<i style="background:${esc(c.color)}"></i><b>${esc(c.name || c.id)}</b>${r ? esc(c.poly ? AA3(r) + ' ' + r.n : r.name) : ''}${pl}${extra ? `<span>${esc(extra)}</span>` : ''}`;
+}
+function onHover(e){
+  const loci = e?.current?.loci;
+  if (!loci || loci.kind !== 'element-loci') { if (!seqHovering) { setChip(null); markSeqHover(null); } return; }
+  try {
+    const L = molstar.lib.structure, loc = L.StructureElement.Loci.getFirstLocation(loci); if (!loc) return;
+    const P = L.StructureProperties, c = chainById(P.chain.auth_asym_id(loc)), r = resOf(c, P.residue.auth_seq_id(loc));
+    if (!c) { setChip(null); return; }
+    setChip(c, r, measuring ? 'atom ' + P.atom.label_atom_id(loc) : ''); markSeqHover(c, r);
+  } catch {}
+}
+
+/* ================= toolbar on the 3D view ================= */
+function setSide(on){ SET.side = on; saveSet(); $('.app').classList.toggle('noside', !on); $('#tbSide').dataset.t = on ? 'Hide side panel ( [ )' : 'Show side panel ( [ )'; if (on) requestAnimationFrame(() => { drawPae(); drawPlddt(); }); }
+$('#tbSide').onclick = () => setSide(!SET.side);
+$('#tbReset').onclick = () => { try { viewer.plugin.managers.camera.reset(); } catch {} };
+$('#tbOrient').onclick = () => { try { viewer.plugin.managers.camera.orientAxes(); } catch (e) { console.warn(e); } };
+$('#tbSpin').onclick = () => setSpin(!spinning);
+$('#tbUndo').onclick = undo; $('#tbRedo').onclick = redo;
+$('#tbLabel').onclick = () => setLabelMode(!labelMode);
+$('#tbFull').onclick = async () => {
+  if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
+  if (document.body.classList.contains('maxview')) { document.body.classList.remove('maxview'); $('#tbFull').setAttribute('aria-pressed', 'false'); return; }
+  try { await $('#stage').requestFullscreen(); } catch { document.body.classList.add('maxview'); $('#tbFull').setAttribute('aria-pressed', 'true'); }
+};
+document.addEventListener('fullscreenchange', () => $('#tbFull').setAttribute('aria-pressed', String(!!document.fullscreenElement)));
+
+/* ================= figure presets ================= */
+const PRESETS = {
+  pub: { set: { bgMode: 'white', light: 'soft', rep: 'surface', colorBy: 'chain', fog: false, lowMode: 'show' }, palette: 'npg' },
+  cartoon: { set: { bgMode: 'white', light: 'flat', rep: 'cartoon', colorBy: 'chain', fog: false } },
+  conf: { set: { bgMode: 'white', light: 'soft', rep: 'cartoon', colorBy: 'plddt', lowMode: 'show', fog: false } },
+  iface: { set: { bgMode: 'white', light: 'soft', rep: 'both', colorBy: 'chain', sticks: true, ifaceSticks: true, ifaceLabels: true }, focus: true },
+  illus: { set: { bgMode: 'white', light: 'flat', rep: 'spheres', colorBy: 'chain', fog: false }, palette: 'pastel' },
+  slide: { set: { bgMode: 'black', light: 'soft', rep: 'surface', fog: true } }
+};
+$('#presetSel').onchange = e => {
+  const p = PRESETS[e.target.value]; e.target.value = ''; if (!p || !S.m) return;
+  pushHist(); Object.assign(SET, p.set); if (SET.colorBy === 'plddt' && !S.hasPlddt) SET.colorBy = 'chain';
+  if (p.palette) { SET.palette = p.palette; const pal = paletteColors(); S.chains.forEach((c, i) => { c.color = pal[i % pal.length]; store.set('fv-chain:' + hash(c.seq), { name: c.name, color: c.color }); }); }
+  saveSet(); renderAll(); applyLight();
+  enqueue(async () => { await loadStructure(true); if (p.focus) focusIface(); });
+};
+
 /* ================= undo / reset ================= */
-const hist = []; let lastPush = 0;
-function snap(){ const look = {}; for (const k of LOOK_KEYS) look[k] = SET[k]; return JSON.stringify({ chains: S.chains.map(c => ({ name: c.name, color: c.color, visible: c.visible })), hl: S.hl, look }); }
-function pushHist(){ if (!S.m) return; const now = Date.now(); if (now - lastPush < 700) return; lastPush = now; const s = snap(); if (hist[hist.length - 1] !== s) hist.push(s); if (hist.length > 80) hist.shift(); updUndo(); }
-function updUndo(){ $('#undoBtn').disabled = !hist.length; $('#resetBtn').disabled = !S.m; }
+const hist = [], fut = []; let lastPush = 0;
+function snap(){ const look = {}; for (const k of LOOK_KEYS) look[k] = SET[k]; return JSON.stringify({ chains: S.chains.map(c => ({ name: c.name, color: c.color, visible: c.visible })), hl: S.hl, labels: S.labels, pins: S.pins, look }); }
+function pushHist(){ if (!S.m) return; const now = Date.now(); if (now - lastPush < 700) return; lastPush = now; const s = snap(); if (hist[hist.length - 1] !== s) { hist.push(s); fut.length = 0; } if (hist.length > 80) hist.shift(); updUndo(); }
+function updUndo(){ $('#tbUndo').disabled = !hist.length; $('#tbRedo').disabled = !fut.length; $('#resetBtn').disabled = !S.m; }
 async function restore(s){
   const o = JSON.parse(s);
   o.chains.forEach((x, i) => { const c = S.chains[i]; if (c) { c.name = x.name; c.color = x.color; c.visible = x.visible; store.set('fv-chain:' + hash(c.seq), { name: c.name, color: c.color }); } });
-  S.hl = o.hl; Object.assign(SET, o.look); saveSet();
+  S.hl = o.hl; S.labels = o.labels || []; S.pins = o.pins || []; Object.assign(SET, o.look); saveSet();
   renderAll(); await loadStructure(true);
 }
-$('#undoBtn').onclick = () => { const s = hist.pop(); lastPush = 0; updUndo(); if (s) enqueue(() => restore(s)); };
-$('#resetBtn').onclick = () => { if (!S.initial) return; hist.push(snap()); updUndo(); enqueue(() => restore(S.initial)); };
-document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) { e.preventDefault(); $('#undoBtn').click(); } });
+function undo(){ const s = hist.pop(); if (!s) return; fut.push(snap()); lastPush = 0; updUndo(); enqueue(() => restore(s)); }
+function redo(){ const s = fut.pop(); if (!s) return; hist.push(snap()); lastPush = 0; updUndo(); enqueue(() => restore(s)); }
+$('#resetBtn').onclick = () => { if (!S.initial) return; hist.push(snap()); fut.length = 0; updUndo(); enqueue(() => restore(S.initial)); };
+document.addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (mod && k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
+  else if (!mod && !e.altKey && e.key === '[') setSide(!SET.side);
+  else if (e.key === 'Escape') { if (labelMode) setLabelMode(false); if (measuring) setMeasure(false); }
+});
 
 /* ================= AlphaFold Server helpers ================= */
 function afJob(){
@@ -1420,6 +1895,10 @@ function trimCanvas(cv, transparent){
 }
 async function makeImage(){
   await viewerReady; if (!viewer || !S.loaded) throw new Error('Load a structure first.');
+  if (SET.fast) { exporting = true; applyLight(); }
+  try { return await makeImageInner(); } finally { if (exporting) { exporting = false; applyLight(); } }
+}
+async function makeImageInner(){
   const h = viewer.plugin.helpers.viewportScreenshot, trans = SET.exTrans;
   const [w, ht] = SET.exSize === '0' ? [0, 0] : SET.exSize.split('x').map(Number);
   h.behaviors.values.next({ ...h.values, transparent: trans, axes: { name: 'off', params: {} }, resolution: w ? { name: 'custom', params: { width: w, height: ht } } : { name: 'viewport', params: {} } });
@@ -1432,8 +1911,8 @@ async function makeImage(){
   drawLegend(cv.getContext('2d'), cv.width, cv.height, !trans && bgIsDark());
   return new Promise(res => cv.toBlob(res, 'image/png'));
 }
-async function savePng(){ const msg = $('#exMsg'); setMsg(msg, 'Rendering image…'); try { await saveFile(await makeImage(), tidyName(S.m.title) + '.png', msg); } catch (e) { setMsg(msg, e.message, true); } }
-$('#savePng').onclick = savePng; $('#savePng2').onclick = savePng;
+async function savePng(){ const msg = $('#exMsg'), name = tidyName(S.m.title) + '.png'; setMsg(msg, 'Rendering image…'); toast('Rendering image…'); try { await saveFile(await makeImage(), name, msg); toast(msg.textContent); } catch (e) { setMsg(msg, e.message, true); toast(e.message); } }
+$('#savePng').onclick = savePng; $('#tbPng').onclick = savePng;
 $('#copyPng').onclick = async () => { const msg = $('#exMsg'); setMsg(msg, 'Rendering image…'); try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': makeImage() })]); setMsg(msg, 'Copied. Paste it straight into PowerPoint.'); } catch { setMsg(msg, 'Copying images is not allowed here. Use Save PNG instead.', true); } };
 $('#batchPng').onclick = () => enqueue(async () => {
   const msg = $('#exMsg'), back = S.cur, files = [], ovl = S.overlay;
@@ -1466,6 +1945,7 @@ async function saveMovie(){
     const sup = await VideoEncoder.isConfigSupported(cfg).catch(() => ({ supported: false }));
     if (!sup.supported) throw new Error('Your browser cannot encode this movie size. Try 1920 × 1080.');
     const wasSpin = spinning; if (spinning) { spinning = false; applyLight(); }
+    exporting = true; applyLight();
     movCancel = false; $('#saveMov').disabled = true; $('#cancelMov').classList.remove('hidden'); prog.classList.remove('hidden');
     const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: fps }, fastStart: 'in-memory' });
     let encErr = null; const enc = new VideoEncoder({ output: (ch, meta) => muxer.addVideoChunk(ch, meta), error: e => { encErr = e; } });
@@ -1494,7 +1974,7 @@ async function saveMovie(){
     } finally {
       try { enc.close(); } catch {}
       cam.setState(s0, 0); h.behaviors.values.next(prev);
-      if (wasSpin) { spinning = true; applyLight(); }
+      exporting = false; if (wasSpin) spinning = true; applyLight();
     }
   } catch (e) { setMsg(msg, e.message || String(e), true); }
   finally { $('#saveMov').disabled = false; $('#cancelMov').classList.add('hidden'); prog.classList.add('hidden'); prog.firstElementChild.style.width = '0'; }
@@ -1502,10 +1982,10 @@ async function saveMovie(){
 
 /* ---------- sessions ---------- */
 $('#saveSession').onclick = async () => {
-  if (!S.m) return; const m = S.m;
+  if (!S.m) return; const m = S.m, text = await m.blob.text();
   const pae = m.pae ? { n: m.pae.n, data: Array.from(m.pae.a, v => Math.round(v * 100) / 100) } : null;
-  const o = { app: 'FoldView', version: 1, saved: new Date().toString(), model: { name: m.name, title: m.title, source: m.source, format: m.format, text: m.text, afdb: m.afdb || null, summary: m.summary || null, scores: m.scores || null, pae, tokCh: m.tokCh, tokRes: m.tokRes, cmax: m.cmax ? Array.from(m.cmax, v => Math.round(v * 1000) / 1000) : null },
-    chains: S.chains.map(c => ({ id: c.id, name: c.name, color: c.color, visible: c.visible })), hl: S.hl, look: Object.fromEntries(LOOK_KEYS.map(k => [k, SET[k]])), camera: viewer?.plugin?.canvas3d?.camera.getSnapshot() || null };
+  const o = { app: 'FoldView', version: 1, saved: new Date().toString(), model: { name: m.name, title: m.title, source: m.source, format: m.format, text, afdb: m.afdb || null, summary: m.summary || null, scores: m.scores || null, pae, tokCh: m.tokCh, tokRes: m.tokRes, cmax: m.cmax ? Array.from(m.cmax, v => Math.round(v * 1000) / 1000) : null },
+    chains: S.chains.map(c => ({ id: c.id, name: c.name, color: c.color, visible: c.visible })), hl: S.hl, labels: S.labels, pins: S.pins, look: Object.fromEntries(LOOK_KEYS.map(k => [k, SET[k]])), camera: viewer?.plugin?.canvas3d?.camera.getSnapshot() || null };
   await saveFile(new Blob([JSON.stringify(o)], { type: 'application/json' }), tidyName(m.title) + '.foldview.json', $('#exMsg'));
 };
 async function loadSession(text){
@@ -1513,13 +1993,13 @@ async function loadSession(text){
   if (o.app !== 'FoldView') { setMsg($('#openMsg'), 'This is not a FoldView session file.', true); return; }
   status('Opening session…');
   const sm = o.model, p = await analyseAsync({ text: sm.text, format: sm.format });
-  const model = { ...p, name: sm.name, title: sm.title, source: sm.source + ' · saved session', format: sm.format, text: sm.text, afdb: sm.afdb, summary: sm.summary, scores: sm.scores || p.scores, pae: sm.pae ? { n: sm.pae.n, a: new Float32Array(sm.pae.data) } : null, tokCh: sm.tokCh, tokRes: sm.tokRes, cmax: sm.cmax ? new Float32Array(sm.cmax) : null };
+  const model = { ...p, name: sm.name, title: sm.title, source: sm.source + ' · saved session', format: sm.format, blob: new Blob([sm.text]), afdb: sm.afdb, summary: sm.summary, scores: sm.scores || p.scores, pae: sm.pae ? { n: sm.pae.n, a: new Float32Array(sm.pae.data) } : null, tokCh: sm.tokCh, tokRes: sm.tokRes, cmax: sm.cmax ? new Float32Array(sm.cmax) : null };
   Object.assign(SET, o.look || {}); saveSet();
   S.models = []; S.cmp = null; S.overlay = false; $('#modelPick').classList.add('hidden');
   (o.chains || []).forEach(x => { const c = model.chains.find(c => c.id === x.id); if (c) { c.defName = x.name; } });
   await showModel(model, false);
   (o.chains || []).forEach(x => { const c = S.chains.find(c => c.id === x.id); if (c) { c.name = x.name; c.color = x.color; c.visible = x.visible; } });
-  S.hl = o.hl || []; S.initial = snap(); renderAll(); await loadStructure(true);
+  S.hl = o.hl || []; S.labels = o.labels || []; S.pins = o.pins || []; S.initial = snap(); renderAll(); await loadStructure(true);
   if (o.camera && viewer) { try { viewer.plugin.canvas3d.camera.setState(o.camera, 0); } catch {} }
   setMsg($('#openMsg'), 'Session opened: ' + sm.title);
 }
@@ -1551,7 +2031,7 @@ document.addEventListener('drop', async e => {
 
 /* ================= start-up ================= */
 for (const d of $$('details.sec')) { const k = 'fv-open-' + d.dataset.k, v = store.get(k); if (v != null) d.open = v; d.addEventListener('toggle', () => { store.set(k, d.open); if (d.open) { drawPae(); drawPlddt(); } }); }
-applyTheme(); renderLook();
+applyTheme(); renderLook(); setSide(SET.side !== false); showCat(['load', 'style', 'analyse', 'export'].includes(SET.cat) ? SET.cat : 'load');
 new MutationObserver(() => refreshThemeBits()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 if (window.claude?.use) window.claude.use('downloads').then(d => { dl = d; }).catch(() => {});
 const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)).trim(); if (h && ACC.test(h) && h.toUpperCase() !== S.m?.afdb) { $('#q').value = h.toUpperCase(); enqueue(() => doFetch(h.toUpperCase())); } };

@@ -1,6 +1,6 @@
 /* FoldView offline cache: app files are fetched fresh when online (cached as fallback);
    the 3D viewer and fonts from the CDN are served from the cache once downloaded. */
-const CACHE = 'foldview-v2';
+const CACHE = 'foldview-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './logo.svg', './icon-192.png', './icon-512.png'];
 const CDN = [
   'https://cdn.jsdelivr.net/npm/molstar@5.13.1/build/viewer/molstar.js',
