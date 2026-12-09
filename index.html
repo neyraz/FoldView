@@ -3,20 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StructView</title>
-<meta name="claude:search" content="StructView is a protein structure figure maker that runs in the browser. You fetch a single-protein model from AlphaFold DB, or open AlphaFold Server and ColabFold prediction files, then name and colour each chain, style the surface with soft shadows, check pLDDT, PAE and ipTM confidence, highlight residues and save a PNG. It looks like a white lab bench with a large 3D viewer beside a column of controls, similar to ChimeraX or the Mol* viewer.">
+<title>FoldView</title>
+<meta name="claude:search" content="FoldView is a protein structure figure maker that runs in the browser. You fetch a model from AlphaFold DB or open AlphaFold Server and ColabFold predictions, then name and colour chains, hide low-confidence regions, find interface residues, compare models, measure distances, check pLDDT, PAE and ipTM, and save PNG images or spinning MP4 movies. It looks like a clean lab workstation with a large 3D viewer beside a column of controls, similar to ChimeraX or the Mol* viewer, with light and dark themes.">
+<meta name="theme-color" content="#5B47EE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"%3E%3Cdefs%3E%3ClinearGradient id="fvg" x1="6" y1="20" x2="58" y2="44" gradientUnits="userSpaceOnUse"%3E%3Cstop offset="0" stop-color="%235B47EE"/%3E%3Cstop offset="1" stop-color="%23A99CFB"/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill="none" stroke="url%28%23fvg%29" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M10.35 35.75L10.35 19.50L32.00 7.00L53.65 19.50L53.65 44.50L32.00 57.00L19.01 49.50M32.00 32.00L10.35 19.50M32.00 32.00L44.99 24.50M32.00 32.00L32.00 57.00M26.59 22.62L37.41 16.38M21.17 32.75L21.17 43.75M42.83 32.75L42.83 43.75"/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/molstar@5.13.1/build/viewer/molstar.css">
+<script>try{var t=localStorage.getItem('fv-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
 /* VOICE  work tool for making figures: calm, exact, plain words for a beginner
-   IDEA   a bench-top structure station: the molecule on a white plate, controls in a notebook margin
-   PICTURE the live Mol* viewer filling the right side; the PAE map as the second picture in the margin
-   COLOUR white ground, ink #111, concrete #e6e6e1 planes, safety yellow #ffe600 for the one main action; night #1a1a19
+   IDEA   a bench-top structure station: the molecule on a plate, controls in a notebook margin
+   PICTURE the live Mol* viewer filling the right side; pLDDT and PAE plots as the second pictures
+   COLOUR white or night ground, ink, concrete planes, logo violet #5B47EE for the main actions
    TYPE   Hanken Grotesk 700 for titles, 400/500 for text
-   LAYOUT laptop: slim top bar, 370px control column left, viewer right; phone: title, viewer (58svh), controls */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#5b5b57,#a8a8a2);--plane:light-dark(#f1f1ed,#242423);--line:light-dark(#d8d8d4,#3a3a38);--accent:#ffe600;--accentInk:#111;--warn:light-dark(#b3261e,#ff8a80);--good:light-dark(#1d6b3a,#7fd69a)}
+   LAYOUT laptop: slim top bar, 380px control column left, viewer right; phone: title, viewer (58svh), controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#18181a);--ink:light-dark(#141416,#ececef);--mute:light-dark(#5d5d66,#a6a6b0);--plane:light-dark(#f2f2f5,#232327);--line:light-dark(#dadae0,#38383f);--accent:light-dark(#5B47EE,#9b8dfb);--accentInk:light-dark(#ffffff,#12102a);--soft:light-dark(#efecff,#2a2650);--warn:light-dark(#b3261e,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -28,57 +33,84 @@ a{color:inherit}
 </head>
 <body>
 <style>
-.app{display:grid;grid-template-columns:minmax(300px,370px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100%}
-.top{grid-column:1/-1;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px max(16px,2vw);border-bottom:1px solid var(--line)}
-.top h1{margin:0;font-size:22px;line-height:1.05;letter-spacing:-.02em;font-weight:700;display:flex;align-items:center;gap:9px}
-.top h1 svg{flex:none}
-.top p{margin:0;color:var(--mute);font-size:14px}
+.app{display:grid;grid-template-columns:minmax(310px,390px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100%}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:8px max(16px,2vw);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none}
+.brand h1{margin:0;font-size:22px;line-height:1.05;letter-spacing:-.02em;font-weight:700}
+.top p{margin:0;color:var(--mute);font-size:14px;flex:1 1 220px}
+.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .side{overflow-y:auto;border-right:1px solid var(--line);padding:0 0 40px}
 .stage{position:relative;background:#fff;overflow:hidden}
 #mol{position:absolute;inset:0}
-@media(max-width:860px){.app{display:flex;flex-direction:column;height:auto;min-height:100%}.stage{height:58svh;min-height:340px;order:2;border-bottom:1px solid var(--line)}.side{order:3;border-right:0;overflow:visible}.top{order:1}}
+@media(max-width:880px){.app{display:flex;flex-direction:column;height:auto;min-height:100%}.stage{height:58svh;min-height:340px;order:2;border-bottom:1px solid var(--line)}.side{order:3;border-right:0;overflow:visible}.top{order:1}}
+.btn{min-height:40px;border:1px solid var(--line);border-radius:7px;background:var(--plane);padding:6px 14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.main{background:var(--accent);color:var(--accentInk);border-color:transparent}
+.btn.small{min-height:32px;padding:3px 10px;font-size:13px}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn[aria-pressed=true]{background:var(--accent);color:var(--accentInk);border-color:transparent}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:8px 4px;min-height:38px;cursor:pointer;font-size:13px;font-weight:500;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button[disabled]{opacity:.4;cursor:default}
+.seg.mini button{min-height:32px;padding:4px 10px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}
 </style>
 <div class="app">
 <header class="top">
-  <h1><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="9" cy="10" r="7" fill="#F5A65B"/><circle cx="17" cy="9" r="6" fill="#9DD3EA"/><circle cx="12" cy="18" r="6.5" fill="#8FC98A"/></svg>StructView</h1>
-  <p>Protein structure figures from AlphaFold, with their confidence scores.</p>
+  <a class="brand" href="#" id="brand" aria-label="FoldView home">
+    <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="fvgH" x1="6" y1="20" x2="58" y2="44" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5B47EE"/><stop offset="1" stop-color="#A99CFB"/></linearGradient></defs><g fill="none" stroke="url(#fvgH)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.35 35.75L10.35 19.50L32.00 7.00L53.65 19.50L53.65 44.50L32.00 57.00L19.01 49.50M32.00 32.00L10.35 19.50M32.00 32.00L44.99 24.50M32.00 32.00L32.00 57.00M26.59 22.62L37.41 16.38M21.17 32.75L21.17 43.75M42.83 32.75L42.83 43.75"/></g></svg>
+    <h1>FoldView</h1>
+  </a>
+  <p>Protein structure figures and movies from AlphaFold, with their confidence scores.</p>
+  <div class="tools">
+    <button class="btn small hidden" id="installBtn">Install app</button>
+    <button class="btn small" id="undoBtn" disabled title="Undo (Ctrl+Z)">Undo</button>
+    <button class="btn small" id="resetBtn" disabled title="Back to how this model first opened">Reset</button>
+    <div class="seg mini" id="segTheme" role="group" aria-label="Theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
+  </div>
 </header>
 
 <style>
 .tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:3}
 .tabs button{border:0;background:none;padding:13px 8px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;min-height:46px}
-.tabs button[aria-selected=true]{border-bottom-color:var(--ink)}
-.tabs button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #2f6fd6;outline-offset:2px}
-.sec{padding:16px max(16px,1.4vw);border-bottom:1px solid var(--line)}
-.sec h2{margin:0 0 10px;font-size:16px;font-weight:700;letter-spacing:-.01em;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.sec h2 small{font-weight:500;color:var(--mute);font-size:13px}
+.tabs button[aria-selected=true]{border-bottom-color:var(--accent)}
+.pane{padding:16px max(16px,1.4vw);border-bottom:1px solid var(--line)}
+details.sec{border-bottom:1px solid var(--line)}
+details.sec>summary{list-style:none;cursor:pointer;padding:14px max(16px,1.4vw);display:flex;align-items:center;gap:8px;min-height:48px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary h2{margin:0;font-size:16px;font-weight:700;letter-spacing:-.01em;flex:1}
+details.sec>summary small{color:var(--mute);font-size:13px;font-weight:500}
+details.sec>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 4px 4px 6px}
+details.sec[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.body{padding:0 max(16px,1.4vw) 16px}
 .hint{color:var(--mute);font-size:13px;margin:6px 0 0}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .field{display:grid;gap:4px;margin:0 0 10px}
-.field>span{font-size:13px;color:var(--mute)}
-input[type=text],input[type=number],input[type=search],select{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:6px 10px;font-size:16px;width:100%}
-input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-radius:6px;padding:2px;background:var(--bg);cursor:pointer;flex:none}
-.btn{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--plane);padding:6px 14px;font-weight:600;cursor:pointer;white-space:nowrap}
-.btn:hover{border-color:var(--ink)}
-.btn.main{background:var(--accent);color:var(--accentInk);border-color:#d9c400}
-.btn.small{min-height:32px;padding:3px 10px;font-size:13px}
-.btn[disabled]{opacity:.45;cursor:default}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.seg button{border:0;background:var(--bg);padding:8px 4px;min-height:38px;cursor:pointer;font-size:13px;font-weight:500;border-left:1px solid var(--line)}
-.seg button:first-child{border-left:0}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.msg{font-size:13px;padding:8px 10px;border-radius:6px;background:var(--plane);margin:10px 0 0}
+.field>span{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+input[type=text],input[type=number],input[type=search],select{min-height:40px;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:6px 10px;font-size:16px;width:100%}
+input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-radius:7px;padding:2px;background:var(--bg);cursor:pointer;flex:none}
+.chk{display:flex;gap:7px;align-items:center;min-height:34px;cursor:pointer;font-size:14px}
+.eye{width:19px;height:19px;accent-color:var(--accent);cursor:pointer;flex:none}
+.msg{font-size:13px;padding:8px 10px;border-radius:7px;background:var(--plane);margin:10px 0 0}
 .msg.err{color:var(--warn)}
 .msg:empty{display:none}
-.drop{border:1.5px dashed var(--mute);border-radius:8px;padding:16px;text-align:center;background:var(--plane)}
-.drop.over{border-color:var(--ink);background:color-mix(in srgb,var(--accent) 25%,var(--plane))}
+.drop{border:1.5px dashed var(--mute);border-radius:9px;padding:16px;text-align:center;background:var(--plane)}
+.drop.over{border-color:var(--accent);background:var(--soft)}
 .drop p{margin:0 0 10px}
+.card{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin:12px 0 0;display:grid;gap:8px}
+.card b{font-size:14px}
 .results{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
-.results button{width:100%;text-align:left;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:8px 10px;cursor:pointer;display:grid;gap:1px}
-.results button:hover{border-color:var(--ink)}
+.results button{width:100%;text-align:left;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:8px 10px;cursor:pointer;display:grid;gap:1px}
+.results button:hover{border-color:var(--accent)}
 .results b{font-weight:600}
 .results span{font-size:13px;color:var(--mute)}
-.hidden{display:none!important}
+.q{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:12px;font-weight:700;cursor:pointer;color:var(--mute);padding:0;flex:none;line-height:22px}
+.q:hover{border-color:var(--accent);color:var(--accent)}
+#tip{position:fixed;z-index:60;max-width:300px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.45;padding:9px 11px;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+code{font-size:12.5px;overflow-wrap:anywhere}
 </style>
 <aside class="side" id="side">
   <div class="tabs" role="tablist">
@@ -86,134 +118,237 @@ input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-rad
     <button role="tab" id="tabOpen" aria-selected="false" aria-controls="paneOpen">Open my prediction</button>
   </div>
 
-  <section class="sec" id="paneFetch" role="tabpanel">
+  <section class="pane" id="paneFetch" role="tabpanel">
     <form id="fetchForm" class="field" autocomplete="off">
       <span>UniProt accession, or gene name + organism</span>
       <div class="row" style="flex-wrap:nowrap"><input type="search" id="q" value="P0A6F5" aria-label="Search AlphaFold DB"><button class="btn main" type="submit">Fetch</button></div>
     </form>
-    <p class="hint">Example: <code>P0A6F5</code> (GroEL, E. coli) or <code>tsaE Agrobacterium</code>. Models come from AlphaFold DB, which holds single proteins only. For a complex, run <a href="https://alphafoldserver.com" target="_blank" rel="noopener">AlphaFold Server</a> and open the result in the other tab.</p>
+    <div class="row"><button class="btn small" id="exampleBtn" type="button">Try an example: GroEL</button></div>
+    <p class="hint">Example searches: <code>P0A6F5</code> or <code>tsaE Agrobacterium</code>. AlphaFold DB holds single proteins only; for a complex use AlphaFold Server. Link straight to a protein by adding it to the address, like <code>…/FoldView/#P0A6F5</code>.</p>
     <div class="msg" id="fetchMsg"></div>
+    <div id="fetchActions" class="card hidden">
+      <b>Predict it in a complex with AlphaFold Server</b>
+      <div class="row"><button class="btn small" id="copySeq1">Copy sequence</button><button class="btn small" id="afJob1">Job file (.json)</button><a class="btn small main" href="https://alphafoldserver.com" target="_blank" rel="noopener">Open AlphaFold Server ↗</a></div>
+    </div>
     <ul class="results" id="results"></ul>
   </section>
 
-  <section class="sec hidden" id="paneOpen" role="tabpanel">
+  <section class="pane hidden" id="paneOpen" role="tabpanel">
     <div class="drop" id="drop">
-      <p><b>Drop your results here</b><br><span class="hint">AlphaFold Server .zip, a ColabFold folder, or .cif / .pdb with their .json files</span></p>
+      <p><b>Drop your results here</b><br><span class="hint">AlphaFold Server .zip, a ColabFold folder, .cif / .pdb with their .json files, or a saved FoldView session</span></p>
       <div class="row" style="justify-content:center">
         <button class="btn main" type="button" id="pickFiles">Choose files</button><input type="file" id="fileIn" class="hidden" multiple accept=".zip,.cif,.mmcif,.pdb,.ent,.json">
         <button class="btn" type="button" id="pickDir">Choose folder</button><input type="file" id="dirIn" class="hidden" webkitdirectory multiple>
       </div>
     </div>
-    <p class="hint">Read in your browser only, nothing is uploaded. Recognised: AlphaFold Server (<code>fold_*_model_0.cif</code> + <code>summary_confidences</code> + <code>full_data</code>), local AlphaFold 3 (<code>model.cif</code> + <code>confidences.json</code>), ColabFold (<code>*_rank_001_*.pdb</code> + <code>*_scores_rank_001_*.json</code>).</p>
-    <label class="field hidden" id="modelPick"><span>Model</span><select id="modelSel"></select></label>
+    <p class="hint">Read in your browser only, nothing is uploaded. Recognised: AlphaFold Server, local AlphaFold 3, ColabFold and AlphaFold DB files.</p>
+    <label class="field hidden" id="modelPick" style="margin-top:10px"><span>Model</span><select id="modelSel"></select></label>
+    <div class="card"><b>Need a new prediction?</b><span class="hint" style="margin:0">Run it on AlphaFold Server, download the .zip and drop it here.</span><div class="row"><a class="btn small main" href="https://alphafoldserver.com" target="_blank" rel="noopener">Open AlphaFold Server ↗</a><a class="btn small" href="https://github.com/google-deepmind/alphafold/tree/main/server" target="_blank" rel="noopener">Job file format ↗</a></div></div>
     <div class="msg" id="openMsg"></div>
   </section>
 
   <div id="tools" class="hidden">
   <style>
-  .info h3{margin:0;font-size:20px;line-height:1.15;letter-spacing:-.02em}
-  .info .src{color:var(--mute);font-size:13px;margin:3px 0 0}
-  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px;margin:12px 0 0}
-  .tile{background:var(--plane);border-radius:8px;padding:9px 10px}
+  .info{padding:16px max(16px,1.4vw);border-bottom:1px solid var(--line)}
+  .info h3{margin:0;font-size:20px;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}
+  .info .src{color:var(--mute);font-size:13px;margin:3px 0 0;overflow-wrap:anywhere}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px;margin:12px 0 0}
+  .tile{background:var(--plane);border-radius:9px;padding:9px 10px;position:relative}
   .tile b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
   .tile span{font-size:12.5px;color:var(--mute)}
+  .tile .q{position:absolute;right:6px;top:6px;width:22px;height:22px;line-height:20px}
   .verdict{margin:10px 0 0;font-size:14px;padding-left:10px;border-left:4px solid var(--line)}
   .verdict.good{border-color:#1d8a4a}.verdict.mid{border-color:#e0b400}.verdict.bad{border-color:#d9452b}
   .ctable{width:100%;border-collapse:collapse;font-size:14px}
-  .ctable td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:middle}
+  .ctable td,.ctable th{padding:6px 4px;border-top:1px solid var(--line);vertical-align:middle;text-align:left}
+  .ctable th{font-size:12.5px;color:var(--mute);font-weight:600;border-top:0}
   .ctable tr:first-child td{border-top:0}
   .ctable .id{font-weight:700;width:22px;text-align:center}
-  .ctable .meta{font-size:12.5px;color:var(--mute);white-space:nowrap;text-align:right}
+  .ctable .meta,.ctable .num{font-size:12.5px;color:var(--mute);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
   .ctable input[type=text]{min-height:34px;padding:4px 8px}
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:baseline}
-  .eye{width:20px;height:20px;accent-color:var(--ink);cursor:pointer}
+  .scroll{overflow-x:auto}
   </style>
-  <section class="sec info">
+  <section class="info">
     <h3 id="title">—</h3>
     <p class="src" id="src"></p>
     <div class="tiles" id="tiles"></div>
     <p class="verdict" id="verdict"></p>
-    <div id="pairWrap" class="hidden" style="margin-top:12px"><p class="hint" style="margin:0 0 4px">ipTM for each pair of chains</p><div style="overflow-x:auto"><table class="ctable" id="pairTable"></table></div></div>
-  </section>
-
-  <section class="sec">
-    <h2>Chains <small>name, colour, show</small></h2>
-    <table class="ctable" id="chainTable"></table>
-    <p class="hint">Names are remembered in this browser for the same sequence.</p>
-  </section>
-
-  <section class="sec">
-    <h2>Look</h2>
-    <div class="field"><span>Style</span><div class="seg" id="segRep"><button data-v="surface" aria-pressed="true">Surface</button><button data-v="cartoon" aria-pressed="false">Cartoon</button><button data-v="both" aria-pressed="false">Both</button><button data-v="spheres" aria-pressed="false">Spheres</button></div></div>
-    <div class="field"><span>Colour by</span><div class="seg" id="segColor"><button data-v="chain" aria-pressed="true">Chain</button><button data-v="plddt" aria-pressed="false">pLDDT confidence</button></div></div>
-    <div class="field"><span>Lighting</span><div class="seg" id="segLight"><button data-v="soft" aria-pressed="true">Soft shadows</button><button data-v="flat" aria-pressed="false">Outlined</button><button data-v="studio" aria-pressed="false">Studio</button></div></div>
-    <p class="hint" id="lightHint">Soft shadows give the ChimeraX-style look. Studio is the most realistic but needs a stronger graphics card.</p>
-    <div class="row" style="margin-top:10px">
-      <label class="row" style="gap:6px"><input type="color" id="bgCol" value="#ffffff"> Background</label>
-      <label class="row" style="gap:6px"><input type="checkbox" class="eye" id="ligOn" checked> Ligands &amp; ions</label>
-      <label class="row" style="gap:6px"><input type="checkbox" class="eye" id="seqOn" checked> Sequence bar</label>
+    <div id="pairWrap" class="hidden" style="margin-top:12px"><p class="hint" style="margin:0 0 4px">ipTM for each pair of chains</p><div class="scroll"><table class="ctable" id="pairTable"></table></div></div>
+    <div class="card"><b>AlphaFold Server</b><span class="hint" style="margin:0">Re-run or edit this complex: download the job file, then use “Upload JSON” on AlphaFold Server.</span>
+      <div class="row"><button class="btn small" id="afJob2">Job file (.json)</button><button class="btn small" id="copyFasta">Copy FASTA</button><a class="btn small main" href="https://alphafoldserver.com" target="_blank" rel="noopener">Open AlphaFold Server ↗</a></div>
+      <div class="msg" id="afMsg"></div>
     </div>
   </section>
+
+  <details class="sec" data-k="chains" open>
+    <summary><h2>Chains</h2><small>name, colour, show</small></summary>
+    <div class="body">
+      <table class="ctable" id="chainTable"></table>
+      <div class="row" style="margin-top:10px;flex-wrap:nowrap">
+        <select id="palSel" aria-label="Colour preset" style="flex:1"></select>
+        <button class="btn small" id="palSave" title="Save the current chain colours as your own preset">Save as my colours</button>
+      </div>
+      <p class="hint">Names and colours are remembered in this browser for the same sequence.</p>
+    </div>
+  </details>
+
+  <details class="sec" data-k="look" open>
+    <summary><h2>Look</h2></summary>
+    <div class="body">
+      <div class="field"><span>Style</span><div class="seg" id="segRep"><button data-v="surface">Surface</button><button data-v="cartoon">Cartoon</button><button data-v="both">Both</button><button data-v="spheres">Spheres</button></div></div>
+      <label class="field"><span>Colour by</span><select id="colorSel"></select></label>
+      <div class="field"><span>Low-confidence regions <button class="q" data-tip="low">?</button></span>
+        <div class="row" style="flex-wrap:nowrap"><div class="seg" id="segLow" style="flex:1"><button data-v="show">Show</button><button data-v="fade">Fade</button><button data-v="hide">Hide</button></div>
+        <label class="row" style="gap:6px;flex-wrap:nowrap;font-size:13px;color:var(--mute)">pLDDT &lt; <input type="number" id="lowThr" min="10" max="95" step="5" style="width:70px"></label></div></div>
+      <div class="field"><span>Lighting</span><div class="seg" id="segLight"><button data-v="soft">Soft shadows</button><button data-v="flat">Outlined</button><button data-v="studio">Studio</button></div></div>
+      <p class="hint" id="lightHint" style="margin:-4px 0 10px"></p>
+      <div class="field"><span>Background</span><div class="row" style="flex-wrap:nowrap"><div class="seg" id="segBg" style="flex:1"><button data-v="auto">Auto</button><button data-v="white">White</button><button data-v="black">Black</button><button data-v="custom">Custom</button></div><input type="color" id="bgCol" aria-label="Custom background colour"></div></div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px">
+        <label class="chk"><input type="checkbox" class="eye" id="fogOn"> Depth fog</label>
+        <label class="chk"><input type="checkbox" class="eye" id="ligOn"> Ligands &amp; ions</label>
+        <label class="chk"><input type="checkbox" class="eye" id="seqOn"> Sequence bar</label>
+        <label class="chk"><input type="checkbox" class="eye" id="chainLab"> Chain labels</label>
+        <label class="chk"><input type="checkbox" class="eye" id="hlLab"> Highlight labels</label>
+        <label class="chk"><input type="checkbox" class="eye" id="sticksOn"> Side chains</label>
+      </div>
+      <p class="hint">Side chains are drawn as sticks for highlighted residues (and the interface, if switched on there).</p>
+    </div>
+  </details>
 
   <style>
   .hl{display:grid;grid-template-columns:auto minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center;margin:0 0 12px}
   .hl input[type=number],.hl select{min-height:36px;padding:4px 6px}
   .hl .lab{grid-column:2/5}
-  .hl .x{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--mute);min-width:32px;min-height:32px}
+  .hl .span{grid-column:2/5;font-size:13px;color:var(--mute)}
+  .x{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--mute);min-width:32px;min-height:32px}
   </style>
-  <section class="sec">
-    <h2>Highlight residues <button class="btn small" id="addHl">Add</button></h2>
-    <div id="hlList"></div>
-    <p class="hint" id="hlHint">Colour a stretch of residues, for example a tail at an interface. Hover the structure to read residue numbers.</p>
-  </section>
+  <details class="sec" data-k="hl" open>
+    <summary><h2>Highlight residues</h2><small id="hlCount"></small></summary>
+    <div class="body">
+      <div id="hlList"></div>
+      <div class="row"><button class="btn small" id="addHl">Add highlight</button><button class="btn small" id="clearHl">Clear all</button></div>
+      <p class="hint">Colour stretches of residues, such as a tail at an interface. Hover the structure or use the sequence bar to read residue numbers. Dragging across the pLDDT or PAE plot also adds highlights.</p>
+    </div>
+  </details>
+
+  <details class="sec" data-k="iface" open>
+    <summary><h2>Interfaces</h2><small id="ifaceCount"></small></summary>
+    <div class="body">
+      <div class="row" style="flex-wrap:nowrap"><label class="row" style="gap:6px;flex-wrap:nowrap;font-size:14px">Contact distance <input type="number" id="cutoff" min="2.5" max="10" step="0.5" style="width:80px"> Å</label><button class="q" data-tip="iface">?</button></div>
+      <div class="scroll" style="margin-top:8px"><table class="ctable" id="ifaceTable"></table></div>
+      <label class="chk"><input type="checkbox" class="eye" id="ifaceSticks"> Show interface side chains</label>
+      <div class="row"><button class="btn small" id="ifaceCopy">Copy contacts table</button></div>
+      <div id="ifaceDetail" class="hint"></div>
+      <div class="msg" id="ifaceMsg"></div>
+    </div>
+  </details>
 
   <style>
   .legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;font-size:13px;margin:0 0 10px}
-  .paebox{position:relative;width:100%;aspect-ratio:1/1;max-width:420px}
-  .paebox canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
-  .scale{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);margin:8px 0 0;max-width:420px}
-  .scale i{flex:1;height:10px;border-radius:3px;background:linear-gradient(90deg,#0d5e30,#5aa96b 35%,#cde8c9 70%,#ffffff)}
-  #paeRead{min-height:1.5em;font-variant-numeric:tabular-nums}
+  .plot{position:relative;width:100%}
+  .plot canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+  .paebox{aspect-ratio:1/1;max-width:440px}
+  .lbox{height:130px}
+  .scale{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);margin:8px 0 0;max-width:440px}
+  .scale i{flex:1;height:10px;border-radius:3px;background:linear-gradient(90deg,#0d5e30,#5aa96b 33%,#cde8c9 66%,#ffffff)}
+  .read{min-height:1.5em;font-variant-numeric:tabular-nums}
+  .sub{font-size:14px;font-weight:700;margin:14px 0 6px;display:flex;align-items:center;gap:6px}
   </style>
-  <section class="sec">
-    <h2>Confidence</h2>
-    <div class="legend" id="plddtLegend"></div>
-    <div id="paeWrap">
-      <p class="hint" style="margin:0 0 6px">Predicted aligned error (PAE). Dark green blocks between two chains mean their relative position is trusted.</p>
-      <div class="paebox"><canvas id="pae" aria-label="PAE plot"></canvas></div>
-      <div class="scale"><span>0 Å</span><i></i><span>30 Å</span></div>
-      <p class="hint" id="paeRead">Hover the plot to read values.</p>
+  <details class="sec" data-k="conf" open>
+    <summary><h2>Confidence</h2></summary>
+    <div class="body">
+      <div class="legend" id="legend"></div>
+      <div id="plddtWrap"><div class="sub">pLDDT per residue <button class="q" data-tip="plddt">?</button></div>
+        <div class="plot lbox"><canvas id="lplot" aria-label="pLDDT per residue"></canvas></div>
+        <p class="hint read" id="lRead">Hover to read values; drag to highlight residues.</p></div>
+      <div id="paeWrap"><div class="sub">Predicted aligned error <button class="q" data-tip="pae">?</button></div>
+        <div class="plot paebox"><canvas id="pae" aria-label="PAE plot"></canvas></div>
+        <div class="scale"><span>0 Å</span><i></i><span>30 Å</span></div>
+        <p class="hint read" id="paeRead">Hover to read values; drag a box to highlight those residues in 3D.</p></div>
+      <p class="hint hidden" id="noPae">No PAE data found. Add the matching .json file to see the PAE plot.</p>
+      <div class="row" style="margin-top:8px"><button class="btn small" id="savePae">Save PAE image</button><button class="btn small" id="savePl">Save pLDDT plot</button></div>
     </div>
-    <p class="hint hidden" id="noPae">No PAE data found. Add the matching .json file to see the PAE plot.</p>
-  </section>
+  </details>
 
-  <section class="sec">
-    <h2>Export image</h2>
-    <div class="row" style="flex-wrap:nowrap">
-      <label class="field" style="flex:1;margin:0"><span>Size</span><select id="exSize"><option value="0">Same as viewer</option><option value="1920x1080">1920 × 1080</option><option value="3000x2000" selected>3000 × 2000 (print)</option><option value="3000x3000">3000 × 3000 square</option></select></label>
+  <details class="sec hidden" data-k="models" id="modelsSec" open>
+    <summary><h2>Compare models</h2><small id="modelsCount"></small></summary>
+    <div class="body">
+      <div class="scroll"><table class="ctable" id="modelTable"></table></div>
+      <div class="row" style="margin-top:8px"><button class="btn small main" id="cmpBtn">Superpose all models</button><label class="chk"><input type="checkbox" class="eye" id="ovlOn"> Overlay in 3D</label></div>
+      <p class="hint">Superposes every model on the one shown (Cα atoms). Then colour by “Model agreement” to see which parts move between models. <button class="q" data-tip="rmsd">?</button></p>
+      <div class="msg" id="cmpMsg"></div>
     </div>
-    <div class="row" style="margin:10px 0">
-      <label class="row" style="gap:6px"><input type="checkbox" class="eye" id="exTrans" checked> Transparent background</label>
-      <label class="row" style="gap:6px"><input type="checkbox" class="eye" id="exLegend"> Add chain names</label>
+  </details>
+
+  <details class="sec" data-k="measure">
+    <summary><h2>Measure distance</h2></summary>
+    <div class="body">
+      <div class="row"><button class="btn small" id="measBtn" aria-pressed="false">Start measuring</button><button class="btn small" id="measClear">Clear</button></div>
+      <p class="hint" id="measHint">Turn on, then click two atoms in the 3D view. Cartoon or Both style makes atoms easier to pick.</p>
+      <table class="ctable" id="measTable"></table>
     </div>
-    <div class="row"><button class="btn main" id="savePng">Save PNG</button><button class="btn" id="copyPng">Copy image</button></div>
-    <div class="msg" id="exMsg"></div>
-  </section>
+  </details>
+
+  <style>
+  .prog{height:8px;border-radius:4px;background:var(--plane);overflow:hidden;margin:8px 0 0}
+  .prog i{display:block;height:100%;width:0;background:var(--accent)}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+  </style>
+  <details class="sec" data-k="export" open>
+    <summary><h2>Export</h2></summary>
+    <div class="body">
+      <div class="sub" style="margin-top:0">Image</div>
+      <div class="grid2">
+        <label class="field"><span>Size</span><select id="exSize"><option value="0">Same as viewer</option><option value="1920x1080">1920 × 1080</option><option value="3000x2000">3000 × 2000 (print)</option><option value="3000x3000">3000 × 3000 square</option><option value="4000x3000">4000 × 3000</option></select></label>
+        <label class="field"><span>Legend</span><select id="legendSel"><option value="off">No legend</option><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></label>
+      </div>
+      <div class="row" style="margin:0 0 8px">
+        <label class="chk"><input type="checkbox" class="eye" id="exTrans"> Transparent background</label>
+        <label class="chk"><input type="checkbox" class="eye" id="exTrim"> Trim to molecule</label>
+        <label class="row" style="gap:6px;font-size:14px">Legend size <select id="legendSize" style="width:auto;min-height:34px"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></label>
+      </div>
+      <div class="row"><button class="btn main" id="savePng">Save PNG</button><button class="btn" id="copyPng">Copy image</button><button class="btn hidden" id="batchPng">All models (.zip)</button></div>
+      <div class="msg" id="exMsg"></div>
+
+      <div class="sub">Spinning movie (MP4 for PowerPoint)</div>
+      <div class="grid2">
+        <label class="field"><span>Length</span><select id="movLen"><option value="6">6 s</option><option value="8">8 s</option><option value="12">12 s</option><option value="20">20 s</option></select></label>
+        <label class="field"><span>Size</span><select id="movSize"><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080 (HD)</option><option value="3840x2160">3840 × 2160 (4K)</option></select></label>
+        <label class="field"><span>Turn around</span><select id="movAxis"><option value="y">Vertical axis</option><option value="x">Horizontal axis</option></select></label>
+        <label class="field"><span>Motion</span><select id="movTurn"><option value="full">Full 360° turn</option><option value="rock">Rock back and forth</option></select></label>
+      </div>
+      <div class="row"><button class="btn main" id="saveMov">Save movie (MP4)</button><button class="btn hidden" id="cancelMov">Cancel</button></div>
+      <div class="prog hidden" id="movProg"><i></i></div>
+      <div class="msg" id="movMsg"></div>
+      <p class="hint">Uses the current view, colours and lighting. 30 frames per second; in PowerPoint use Insert → Video → This Device.</p>
+
+      <div class="sub">Session</div>
+      <div class="row"><button class="btn" id="saveSession">Save session</button></div>
+      <p class="hint">Saves the structure, scores, names, colours, highlights and camera view in one .json file. Open it again with “Open my prediction”.</p>
+    </div>
+  </details>
   </div>
 </aside>
 
 <style>
-.empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#111;z-index:2;background:#fff}
-.empty svg{width:min(340px,70%);height:auto}
+.empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;z-index:2;background:var(--bg)}
+.empty svg{width:min(300px,62%);height:auto}
 .empty h2{font-size:clamp(22px,3vw,32px);line-height:1.08;letter-spacing:-.02em;margin:14px 0 6px}
-.empty p{margin:0;color:#5b5b57;max-width:40ch}
-.stage.over::after{content:"Drop to open";position:absolute;inset:12px;border:2px dashed #111;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:22px;background:rgba(255,230,0,.18);z-index:5}
-.status{position:absolute;left:12px;top:12px;z-index:4;background:rgba(17,17,17,.86);color:#fff;font-size:13px;padding:6px 10px;border-radius:6px;max-width:calc(100% - 24px)}
+.empty p{margin:0 auto;color:var(--mute);max-width:44ch}
+.stage.over::after{content:"Drop to open";position:absolute;inset:12px;border:2px dashed var(--accent);border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:22px;background:color-mix(in srgb,var(--accent) 14%,transparent);z-index:5;color:var(--ink)}
+.status{position:absolute;left:12px;top:12px;z-index:4;background:rgba(20,20,22,.88);color:#fff;font-size:13px;padding:6px 10px;border-radius:7px;max-width:calc(100% - 24px)}
 .status:empty{display:none}
 .bar{position:absolute;left:12px;bottom:12px;z-index:4;display:flex;gap:6px;flex-wrap:wrap}
-.bar .btn{background:rgba(255,255,255,.94);color:#111;border-color:#cfcfca}
-.bar .btn.main{background:var(--accent);border-color:#d9c400}
-.msp-state-snapshot-viewport-controls{display:none!important}
+.bar .btn{background:rgba(255,255,255,.94);color:#141416;border-color:#cfcfd6}
+.bar .btn.main,.bar .btn[aria-pressed=true]{background:#5B47EE;color:#fff;border-color:transparent}
+.msp-state-snapshot-viewport-controls,.msp-viewport-controls{display:none!important}
+:root[data-theme=dark] .msp-plugin .msp-sequence,:root[data-theme=dark] .msp-plugin .msp-sequence-select,:root[data-theme=dark] .msp-plugin .msp-sequence-wrapper,:root[data-theme=dark] .msp-plugin .msp-sequence-select select{background:#202024!important;color:#e6e6ea!important}
+:root[data-theme=dark] .msp-plugin .msp-layout-top{border-color:#38383f!important}
+:root[data-theme=dark] .msp-plugin .msp-layout-top .msp-layout-static,:root[data-theme=dark] .msp-plugin .msp-sequence-wrapper-non-empty{background:#202024!important}
+:root[data-theme=dark] .msp-plugin .msp-sequence-present{color:#ececef}
+:root[data-theme=dark] .msp-plugin .msp-help-text,:root[data-theme=dark] .msp-plugin .msp-btn-icon{color:#bbb}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .msp-plugin .msp-layout-top .msp-layout-static,:root:not([data-theme=light]) .msp-plugin .msp-sequence-wrapper-non-empty{background:#202024!important}:root:not([data-theme=light]) .msp-plugin .msp-sequence,:root:not([data-theme=light]) .msp-plugin .msp-sequence-select,:root:not([data-theme=light]) .msp-plugin .msp-sequence-wrapper,:root:not([data-theme=light]) .msp-plugin .msp-sequence-select select{background:#202024!important;color:#e6e6ea!important}:root:not([data-theme=light]) .msp-plugin .msp-sequence-present{color:#ececef}}
 </style>
 <main class="stage" id="stage">
   <div id="mol"></div>
@@ -226,7 +361,7 @@ input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-rad
           <radialGradient id="gG" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6efd2"/><stop offset=".55" stop-color="#8FC98A"/><stop offset="1" stop-color="#5a9655"/></radialGradient>
           <g id="lump"><circle r="22"/><circle cx="20" cy="-8" r="18"/><circle cx="-18" cy="10" r="17"/><circle cx="8" cy="18" r="16"/><circle cx="-6" cy="-20" r="15"/></g>
         </defs>
-        <ellipse cx="170" cy="204" rx="130" ry="10" fill="#000" opacity=".07"/>
+        <ellipse cx="170" cy="204" rx="130" ry="10" fill="#000" opacity=".08"/>
         <g fill="url(#gG)"><use href="#lump" x="112" y="150"/><use href="#lump" x="150" y="168" transform="rotate(20 150 168)"/><use href="#lump" x="88" y="176"/></g>
         <g fill="url(#gB)"><use href="#lump" x="222" y="152"/><use href="#lump" x="252" y="172" transform="rotate(-30 252 172)"/><use href="#lump" x="196" y="178"/></g>
         <g fill="url(#gO)"><use href="#lump" x="168" y="74"/><use href="#lump" x="196" y="92" transform="rotate(40 196 92)"/><use href="#lump" x="144" y="96"/><use href="#lump" x="178" y="118"/></g>
@@ -236,45 +371,117 @@ input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-rad
     </div>
   </div>
   <div class="status" id="status"></div>
-  <div class="bar hidden" id="bar"><button class="btn small" id="resetView">Reset view</button><button class="btn small main" id="savePng2">Save PNG</button></div>
+  <div class="bar hidden" id="bar">
+    <button class="btn small" id="resetView">Reset view</button>
+    <button class="btn small" id="spinBtn" aria-pressed="false">Spin</button>
+    <button class="btn small" id="measBtn2" aria-pressed="false">Measure</button>
+    <button class="btn small main" id="savePng2">Save PNG</button>
+  </div>
 </main>
 </div>
+<div id="tip" class="hidden" role="tooltip"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/molstar@5.13.1/build/viewer/molstar.js"></script>
 <script>
 {
-const $ = s => document.querySelector(s);
+/* ================= constants ================= */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const PALETTE = ['#F5A65B','#8FC98A','#9DD3EA','#C9A0DC','#F28E8E','#E8D36A','#8FB8DE','#D4A373','#A3C4BC','#B8B8B8'];
-const BINS = [{min:90,c:'#0053D6',l:'Very high (> 90)'},{min:70,c:'#65CBF3',l:'Confident (70–90)'},{min:50,c:'#FFDB13',l:'Low (50–70)'},{min:-1e9,c:'#FF7D45',l:'Very low (< 50)'}];
 const AA = {ALA:'A',ARG:'R',ASN:'N',ASP:'D',CYS:'C',GLN:'Q',GLU:'E',GLY:'G',HIS:'H',ILE:'I',LEU:'L',LYS:'K',MET:'M',PHE:'F',PRO:'P',SER:'S',THR:'T',TRP:'W',TYR:'Y',VAL:'V',MSE:'M',SEP:'S',TPO:'T',PTR:'Y',SEC:'U',PYL:'O'};
 const NUC = {DA:'A',DC:'C',DG:'G',DT:'T',A:'A',C:'C',G:'G',U:'U',DU:'U'};
 const IONS = new Set(['NA','K','MG','CA','ZN','FE','FE2','MN','CU','CU1','CO','NI','CL','BR','IOD','CD','SR','BA','CS','LI','HG']);
+const AF_LIGANDS = ['ADP','ATP','AMP','GTP','GDP','FAD','NAD','NAP','NDP','HEM','HEC','PLM','OLA','MYR','CIT','CLA','CHL','BCL','BCB'];
+const AF_IONS = ['MG','ZN','CL','CA','NA','MN','K','FE','CU','CO'];
+const PALETTES = {
+  pastel: ['Pastel (default)', ['#F5A65B','#8FC98A','#9DD3EA','#C9A0DC','#F28E8E','#E8D36A','#8FB8DE','#D4A373','#A3C4BC','#B8B8B8']],
+  okabe: ['Colour-blind safe', ['#E69F00','#56B4E9','#009E73','#F0E442','#0072B2','#D55E00','#CC79A7','#999999']],
+  journal: ['Journal (muted)', ['#4C72B0','#DD8452','#55A868','#C44E52','#8172B3','#937860','#DA8BC3','#8C8C8C']],
+  bold: ['Bold', ['#ff7f0e','#2ca02c','#1f77b4','#d62728','#9467bd','#8c564b','#e377c2','#7f7f7f']]
+};
+const KD = {A:1.8,R:-4.5,N:-3.5,D:-3.5,C:2.5,Q:-3.5,E:-3.5,G:-0.4,H:-3.2,I:4.5,L:3.8,K:-3.9,M:1.9,F:2.8,P:-1.6,S:-0.8,T:-0.7,W:-0.9,Y:-1.3,V:4.2};
+const SCHEMES = {
+  plddt: { name: 'pLDDT confidence', bins: [{max:50,c:'#FF7D45',l:'Very low (< 50)'},{max:70,c:'#FFDB13',l:'Low (50–70)'},{max:90,c:'#65CBF3',l:'Confident (70–90)'},{max:1e9,c:'#0053D6',l:'Very high (> 90)'}], rev: true },
+  rainbow: { name: 'Rainbow (N → C terminus)', bins: ['#3b4cc0','#4f7be8','#62a9f0','#6cd3d6','#8fe39a','#c6e870','#f2d951','#f8a845','#ee6c3b','#c9302c'].map((c, i) => ({ max: (i + 1) / 10 + (i === 9 ? 1 : 0), c, l: i === 0 ? 'N-terminus' : i === 9 ? 'C-terminus' : '' })) },
+  hydro: { name: 'Hydrophobicity', bins: [{max:-2,c:'#2f6db3',l:'Hydrophilic'},{max:-0.5,c:'#9cc3e6',l:'Slightly hydrophilic'},{max:0.5,c:'#e4e4e4',l:'Neutral'},{max:2,c:'#f5b27a',l:'Slightly hydrophobic'},{max:99,c:'#e0662d',l:'Hydrophobic'}] },
+  contact: { name: 'Interface contact probability', bins: [{max:0.2,c:'#e2e2e6',l:'< 0.2'},{max:0.5,c:'#c6b8f7',l:'0.2–0.5'},{max:0.8,c:'#8a73f0',l:'0.5–0.8'},{max:2,c:'#4b2fc9',l:'> 0.8'}] },
+  spread: { name: 'Model agreement', bins: [{max:1,c:'#2c7bb6',l:'Agree (< 1 Å)'},{max:2,c:'#abd9e9',l:'1–2 Å'},{max:4,c:'#f4e9a8',l:'2–4 Å'},{max:8,c:'#fdae61',l:'4–8 Å'},{max:1e9,c:'#d7191c',l:'Disagree (> 8 Å)'}] }
+};
+const TIPS = {
+  plddt: 'pLDDT (0–100) is AlphaFold’s confidence in each residue’s local structure. Above 90 very high, 70–90 confident, 50–70 low, below 50 very low and often disordered.',
+  pae: 'PAE is the expected position error (Å) of one residue when the structure is aligned on another. Dark green blocks between two chains mean their placement relative to each other is trusted; pale blocks mean it is not.',
+  iptm: 'ipTM (0–1) scores the predicted interfaces between chains. Above 0.8 is confident, 0.6–0.8 is a grey zone, below 0.6 is likely a failed prediction.',
+  ptm: 'pTM (0–1) scores the overall predicted fold of the whole structure. Above 0.5 suggests the overall fold may be similar to the true one.',
+  rank: 'AlphaFold 3’s ranking score combines ipTM, pTM, disorder and clashes. It decides the order of the 5 models (model 0 is the best).',
+  mean: 'Average pLDDT over all residues of the protein, DNA and RNA chains.',
+  low: 'Residues below the pLDDT cut-off are often floppy, disordered regions. Fade makes them see-through and Hide removes them, which tidies figures. They are still in the data and the plots.',
+  iface: 'Residues with any heavy atom within this distance of another chain count as interface residues. iPAE is the mean PAE over the touching residue pairs: a few Å means the interface is well defined, 15 Å or more means AlphaFold is unsure how the chains sit together.',
+  rmsd: 'RMSD (Å) between two models after superposing their Cα atoms. Under 1–2 Å means the models agree. “Model agreement” colouring shows the mean distance each residue moves between models.'
+};
+const MOLSTAR = 'https://cdn.jsdelivr.net/npm/molstar@5.13.1/build/viewer/molstar.js';
+const MP4MUX = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js';
+const DEF = { rep:'surface', colorBy:'chain', lowMode:'show', lowThr:50, light:'soft', fog:false, bgMode:'auto', bgCustom:'#ffffff', lig:true, seq:true, chainLabels:false, hlLabels:false, sticks:true, ifaceSticks:false, palette:'pastel', exSize:'3000x2000', exTrans:true, exTrim:true, legend:'off', legendSize:'m', movLen:'8', movSize:'1920x1080', movAxis:'y', movTurn:'full', cutoff:4, theme:'auto' };
+const LOOK_KEYS = ['rep','colorBy','lowMode','lowThr','light','fog','bgMode','bgCustom','lig','chainLabels','hlLabels','sticks','ifaceSticks'];
 
-const S = {models:[], cur:-1, m:null, chains:[], rep:'surface', colorBy:'chain', light:'soft', bg:'#ffffff', lig:true, hl:[], loaded:false};
-let viewer = null, dl = null;
-
-/* ---------- small helpers ---------- */
-const hexInt = h => parseInt(String(h).replace('#',''), 16) || 0;
-const fmt = (v, d=2) => (v == null || !isFinite(v)) ? '—' : Number(v).toFixed(d);
+/* ================= small helpers ================= */
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+let SET = { ...DEF, ...(store.get('fv-settings') || {}) };
+const saveSet = () => store.set('fv-settings', SET);
+const hexInt = h => parseInt(String(h).replace('#', ''), 16) || 0;
+const fmt = (v, d = 2) => (v == null || !isFinite(v)) ? '—' : Number(v).toFixed(d);
 const setMsg = (el, text, err) => { el.textContent = text || ''; el.classList.toggle('err', !!err); };
 const status = t => { $('#status').textContent = t || ''; };
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 let queue = Promise.resolve();
 const enqueue = f => (queue = queue.then(f).catch(e => { console.error(e); status(''); setMsg($('#openMsg'), 'Something went wrong: ' + (e?.message || e), true); }));
-let tmr = {}; const debounce = (k, f, ms=250) => { clearTimeout(tmr[k]); tmr[k] = setTimeout(f, ms); };
-const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+const tmr = {}; const debounce = (k, f, ms = 250) => { clearTimeout(tmr[k]); tmr[k] = setTimeout(f, ms); };
+const probe = document.createElement('span'); probe.style.display = 'none'; document.body.append(probe);
+const cssVar = n => { probe.style.color = 'var(' + n + ')'; return getComputedStyle(probe).color || '#888'; };
+const tidyName = s => (String(s || 'structure').replace(/[^A-Za-z0-9 ._-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'structure');
+function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.append(s); }); }
 
-/* ---------- tabs ---------- */
-function tab(which){
-  for (const [t, p] of [['#tabFetch','#paneFetch'],['#tabOpen','#paneOpen']]) {
-    const on = (t === '#tab' + which); $(t).setAttribute('aria-selected', on); $(p).classList.toggle('hidden', !on);
-  }
+/* ================= state ================= */
+const S = { models: [], cur: -1, m: null, chains: [], hl: [], iface: [], cmp: null, overlay: false, meas: [], loaded: false, hasPlddt: false, tok: new Map() };
+let viewer = null, dl = null;
+
+/* ================= theme ================= */
+let savedTheme = ''; try { savedTheme = localStorage.getItem('fv-theme') || ''; } catch {}
+const hostTheme = savedTheme ? null : document.documentElement.getAttribute('data-theme');
+const isDark = () => { const t = document.documentElement.getAttribute('data-theme'); return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+function applyTheme(){
+  const t = SET.theme;
+  if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  else if (hostTheme) document.documentElement.setAttribute('data-theme', hostTheme);
+  else document.documentElement.removeAttribute('data-theme');
+  try { localStorage.setItem('fv-theme', t === 'auto' ? '' : t); } catch {}
+  setSeg('#segTheme', t);
+  refreshThemeBits();
 }
+function refreshThemeBits(){ applyLight(); styleLabels(); drawPae(); drawPlddt(); }
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => SET.theme === 'auto' && refreshThemeBits());
+const bgColor = () => SET.bgMode === 'white' ? '#ffffff' : SET.bgMode === 'black' ? '#000000' : SET.bgMode === 'custom' ? SET.bgCustom : (isDark() ? '#18181a' : '#ffffff');
+const bgIsDark = () => { const v = hexInt(bgColor()); return ((v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) < 128; };
+
+/* ================= segmented controls + tips ================= */
+function setSeg(id, v){ for (const b of $$(id + ' button')) b.setAttribute('aria-pressed', b.dataset.v === String(v)); }
+function seg(id, key, after){ $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (key !== 'theme') pushHist(); SET[key] = b.dataset.v; saveSet(); setSeg(id, b.dataset.v); after(); }); }
+document.addEventListener('click', e => {
+  const q = e.target.closest('.q'); const tip = $('#tip');
+  if (!q) { tip.classList.add('hidden'); return; }
+  e.preventDefault(); e.stopPropagation();
+  if (!tip.classList.contains('hidden') && tip.dataset.for === q.dataset.tip) { tip.classList.add('hidden'); return; }
+  tip.textContent = TIPS[q.dataset.tip] || ''; tip.dataset.for = q.dataset.tip; tip.classList.remove('hidden');
+  const r = q.getBoundingClientRect(), w = Math.min(300, innerWidth - 24);
+  tip.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left - 20)) + 'px';
+  const below = r.bottom + 8, h = tip.offsetHeight; tip.style.top = (below + h > innerHeight - 8 ? r.top - h - 8 : below) + 'px';
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#tip').classList.add('hidden'); });
+
+/* ================= tabs ================= */
+function tab(which){ for (const [t, p] of [['#tabFetch','#paneFetch'],['#tabOpen','#paneOpen']]) { const on = t === '#tab' + which; $(t).setAttribute('aria-selected', on); $(p).classList.toggle('hidden', !on); } }
 $('#tabFetch').onclick = () => tab('Fetch');
 $('#tabOpen').onclick = () => tab('Open');
 
-/* ---------- zip reading (no library) ---------- */
+/* ================= zip read/write (no library) ================= */
 async function unzip(buf){
   const dv = new DataView(buf); let e = -1;
   for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
@@ -286,8 +493,7 @@ async function unzip(buf){
     const name = td.decode(new Uint8Array(buf, p + 46, nl)); p += 46 + nl + xl + cl;
     if (name.endsWith('/') || /(^|\/)(__MACOSX|\.)/.test(name)) continue;
     out.push({ path: name, text: async () => {
-      const start = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true);
-      const raw = new Uint8Array(buf, start, csize);
+      const start = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), raw = new Uint8Array(buf, start, csize);
       if (method === 0) return td.decode(raw);
       if (method === 8) return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
       throw new Error('Unsupported compression in ' + name);
@@ -295,7 +501,6 @@ async function unzip(buf){
   }
   return out;
 }
-/* stored (uncompressed) zip writer, used to hand files to Mol* */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function zipStore(files){
   const te = new TextEncoder(), parts = [], cen = []; let off = 0;
@@ -313,20 +518,21 @@ function zipStore(files){
   for (const a of all) { out.set(a, q); q += a.length; } return out;
 }
 
-/* ---------- structure parsing ---------- */
+/* ================= parsing (also runs in a background worker) ================= */
 function parseCif(t){
   const lines = t.split(/\r?\n/); let i = lines.findIndex(l => l.startsWith('_atom_site.'));
   if (i < 0) throw new Error('No atom coordinates found in this .cif file.');
   const cols = []; while (i < lines.length && lines[i].startsWith('_atom_site.')) cols.push(lines[i++].trim().slice(11));
   const ix = n => cols.indexOf(n), g = (a, b) => ix(a) >= 0 ? ix(a) : ix(b);
-  const cG = ix('group_PDB'), cAt = g('auth_atom_id','label_atom_id'), cComp = g('auth_comp_id','label_comp_id'), cCh = g('auth_asym_id','label_asym_id'), cSeq = g('auth_seq_id','label_seq_id'), cB = ix('B_iso_or_equiv'), cMod = ix('pdbx_PDB_model_num');
+  const cG = ix('group_PDB'), cAt = g('auth_atom_id','label_atom_id'), cComp = g('auth_comp_id','label_comp_id'), cCh = g('auth_asym_id','label_asym_id'), cSeq = g('auth_seq_id','label_seq_id'), cB = ix('B_iso_or_equiv'), cMod = ix('pdbx_PDB_model_num'), cX = ix('Cartn_x'), cY = ix('Cartn_y'), cZ = ix('Cartn_z'), cEl = ix('type_symbol');
   const re = /"[^"]*"|'[^']*'|\S+/g, atoms = []; let model = null;
+  const un = s => s.replace(/^["']|["']$/g, '');
   for (; i < lines.length; i++) {
     const l = lines[i]; if (!l || l[0] === '#' || l.startsWith('loop_') || l[0] === '_' || l.startsWith('data_')) { if (atoms.length) break; else continue; }
     const tk = l.match(re); if (!tk || tk.length < cols.length) continue;
     if (cMod >= 0) { if (model == null) model = tk[cMod]; else if (tk[cMod] !== model) break; }
-    const un = s => s.replace(/^["']|["']$/g, '');
-    atoms.push({ het: cG >= 0 && tk[cG] === 'HETATM', atom: un(tk[cAt]), comp: un(tk[cComp]), ch: un(tk[cCh]), seq: parseInt(tk[cSeq]), b: cB >= 0 ? parseFloat(tk[cB]) : NaN });
+    const atom = un(tk[cAt]);
+    atoms.push({ het: cG >= 0 && tk[cG] === 'HETATM', atom, comp: un(tk[cComp]), ch: un(tk[cCh]), seq: parseInt(tk[cSeq]), b: cB >= 0 ? parseFloat(tk[cB]) : NaN, x: +tk[cX], y: +tk[cY], z: +tk[cZ], el: cEl >= 0 ? un(tk[cEl]) : atom.replace(/[^A-Za-z]/g, '').slice(0, 1) });
   }
   return atoms;
 }
@@ -335,21 +541,25 @@ function parsePdb(t){
   for (const l of t.split(/\r?\n/)) {
     if (l.startsWith('ENDMDL')) break;
     const r = l.slice(0, 6); if (r !== 'ATOM  ' && r !== 'HETATM') continue;
-    atoms.push({ het: r === 'HETATM', atom: l.slice(12, 16).trim(), comp: l.slice(17, 20).trim(), ch: l.slice(21, 22).trim() || 'A', seq: parseInt(l.slice(22, 26)), b: parseFloat(l.slice(60, 66)) });
+    const atom = l.slice(12, 16).trim();
+    atoms.push({ het: r === 'HETATM', atom, comp: l.slice(17, 20).trim(), ch: l.slice(21, 22).trim() || 'A', seq: parseInt(l.slice(22, 26)), b: parseFloat(l.slice(60, 66)), x: +l.slice(30, 38), y: +l.slice(38, 46), z: +l.slice(46, 54), el: l.slice(76, 78).trim() || atom.replace(/[^A-Za-z]/g, '').slice(0, 1) });
   }
   if (!atoms.length) throw new Error('No atom coordinates found in this .pdb file.');
   return atoms;
 }
-function buildChains(atoms){
-  const map = new Map();
-  for (const a of atoms) {
-    let c = map.get(a.ch); if (!c) { c = { id: a.ch, res: [], rm: new Map(), natoms: 0 }; map.set(a.ch, c); }
-    c.natoms++;
-    let r = c.rm.get(a.seq); if (!r) { r = { n: a.seq, name: a.comp, s: 0, k: 0, key: NaN, natoms: 0 }; c.rm.set(a.seq, r); c.res.push(r); }
+function buildChains(list){
+  const map = new Map(), chains = [], n = list.length;
+  const X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), CI = new Int16Array(n), RI = new Int32Array(n), HV = new Uint8Array(n);
+  for (let k = 0; k < n; k++) {
+    const a = list[k];
+    let c = map.get(a.ch); if (!c) { c = { id: a.ch, res: [], rm: new Map(), idx: chains.length }; map.set(a.ch, c); chains.push(c); }
+    let r = c.rm.get(a.seq); if (!r) { r = { n: a.seq, name: a.comp, s: 0, k: 0, key: NaN, natoms: 0, ca: null, i: c.res.length }; c.rm.set(a.seq, r); c.res.push(r); }
     r.natoms++;
     if (isFinite(a.b)) { r.s += a.b; r.k++; if (a.atom === 'CA' || a.atom === "C1'") r.key = a.b; }
+    if (a.atom === 'CA' || (!r.ca && a.atom === "C1'")) r.ca = [a.x, a.y, a.z];
+    X[k] = a.x; Y[k] = a.y; Z[k] = a.z; CI[k] = c.idx; RI[k] = r.i;
+    const el = String(a.el || '').toUpperCase(); HV[k] = el === 'H' || el === 'D' ? 0 : 1;
   }
-  const chains = [...map.values()];
   let mx = 0;
   for (const c of chains) {
     for (const r of c.res) { r.p = isFinite(r.key) ? r.key : (r.k ? r.s / r.k : NaN); if (r.p > mx) mx = r.p; }
@@ -357,49 +567,71 @@ function buildChains(atoms){
     if (nAA && nAA >= nNuc) c.type = 'protein';
     else if (nNuc) c.type = c.res.some(r => /^D[ACGTU]$/.test(r.name)) ? 'DNA' : 'RNA';
     else c.type = c.res.every(r => r.natoms === 1 && IONS.has(r.name.toUpperCase())) ? 'ion' : 'ligand';
-    c.poly = ['protein','DNA','RNA'].includes(c.type);
+    c.poly = c.type === 'protein' || c.type === 'DNA' || c.type === 'RNA';
     c.seq = c.poly ? c.res.map(r => AA[r.name] || NUC[r.name] || 'X').join('') : c.res.map(r => r.name).join(' ');
+    for (const r of c.res) { delete r.s; delete r.k; delete r.key; }
     delete c.rm;
   }
   if (mx > 0 && mx <= 1.0001) for (const c of chains) for (const r of c.res) r.p *= 100;
-  return chains;
+  return { chains, atoms: { x: X, y: Y, z: Z, ci: CI, ri: RI, heavy: HV } };
 }
-
-/* ---------- confidence parsing ---------- */
 function readPae(o){
   if (!o) return null;
-  const x = Array.isArray(o) ? o[0] : o; let m = x && (x.pae || x.predicted_aligned_error);
+  const x = Array.isArray(o) ? o[0] : o; const m = x && (x.pae || x.predicted_aligned_error);
   if (Array.isArray(m) && Array.isArray(m[0])) {
     const n = m.length, a = new Float32Array(n * n);
     for (let i = 0; i < n; i++) { const row = m[i]; for (let j = 0; j < n; j++) a[i * n + j] = row[j]; }
     return { n, a };
   }
+  if (m && m.n && m.data) { const a = new Float32Array(m.data); return { n: m.n, a }; }
   if (x && x.distance && x.residue1) {
-    const n = Math.max(...x.residue1), a = new Float32Array(n * n);
+    let n = 0; for (const v of x.residue1) if (v > n) n = v;
+    const a = new Float32Array(n * n);
     for (let k = 0; k < x.distance.length; k++) a[(x.residue1[k] - 1) * n + (x.residue2[k] - 1)] = x.distance[k];
     return { n, a };
   }
   return null;
 }
-function attachConfidence(m, chains){
-  const sum = m.summary || {}, conf = m.conf || {};
-  m.scores = { iptm: sum.iptm ?? conf.iptm, ptm: sum.ptm ?? conf.ptm, rank: sum.ranking_score, disordered: sum.fraction_disordered, clash: sum.has_clash, pairs: sum.chain_pair_iptm };
-  m.pae = readPae(conf) || readPae(m.paeJson);
-  if (!m.pae) return;
-  let tc = conf.token_chain_ids, tr = conf.token_res_ids;
-  if (!(tc && tc.length === m.pae.n)) {
-    const poly = chains.filter(c => c.poly); tc = []; tr = [];
-    for (const c of poly) for (const r of c.res) { tc.push(c.id); tr.push(r.n); }
-    if (tc.length !== m.pae.n) { tc = Array(m.pae.n).fill(poly[0]?.id ?? 'A'); tr = Array.from({ length: m.pae.n }, (_, i) => i + 1); }
+function analyse(inp){
+  const built = buildChains(inp.format === 'pdb' ? parsePdb(inp.text) : parseCif(inp.text));
+  const J = s => { if (!s) return null; if (typeof s !== 'string') return s; try { return JSON.parse(s); } catch { return null; } };
+  const sum = J(inp.summary) || {}, cf = J(inp.conf) || {}, paeJson = J(inp.paeJson);
+  const scores = { iptm: sum.iptm ?? cf.iptm, ptm: sum.ptm ?? cf.ptm, rank: sum.ranking_score, disordered: sum.fraction_disordered, clash: sum.has_clash, pairs: sum.chain_pair_iptm };
+  const pae = readPae(cf) || readPae(paeJson);
+  let tokCh = null, tokRes = null, cmax = null;
+  if (pae) {
+    tokCh = cf.token_chain_ids; tokRes = cf.token_res_ids;
+    if (!(tokCh && tokCh.length === pae.n)) {
+      const poly = built.chains.filter(c => c.poly); tokCh = []; tokRes = [];
+      for (const c of poly) for (const r of c.res) { tokCh.push(c.id); tokRes.push(r.n); }
+      if (tokCh.length !== pae.n) { tokCh = Array(pae.n).fill(poly[0] ? poly[0].id : 'A'); tokRes = Array.from({ length: pae.n }, (_, i) => i + 1); }
+    }
+    const cp = cf.contact_probs;
+    if (Array.isArray(cp) && cp.length === tokCh.length) {
+      cmax = new Float32Array(cp.length);
+      for (let i = 0; i < cp.length; i++) { let mm = 0; const row = cp[i]; for (let j = 0; j < row.length; j++) if (tokCh[j] !== tokCh[i] && row[j] > mm) mm = row[j]; cmax[i] = mm; }
+    }
   }
-  m.tokCh = tc; m.tokRes = tr;
+  return { chains: built.chains, atoms: built.atoms, scores, summary: { iptm: sum.iptm, ptm: sum.ptm, ranking_score: sum.ranking_score, fraction_disordered: sum.fraction_disordered, has_clash: sum.has_clash, chain_pair_iptm: sum.chain_pair_iptm, chain_iptm: sum.chain_iptm }, pae, tokCh, tokRes, cmax };
+}
+const WORKER_SRC = `const AA=${JSON.stringify(AA)},NUC=${JSON.stringify(NUC)},IONS=new Set(${JSON.stringify([...IONS])});
+${parseCif}\n${parsePdb}\n${buildChains}\n${readPae}\n${analyse}
+onmessage=e=>{const {id,...inp}=e.data;try{const r=analyse(inp);const t=[r.atoms.x.buffer,r.atoms.y.buffer,r.atoms.z.buffer,r.atoms.ci.buffer,r.atoms.ri.buffer,r.atoms.heavy.buffer];if(r.pae)t.push(r.pae.a.buffer);if(r.cmax)t.push(r.cmax.buffer);postMessage({id,r},t)}catch(err){postMessage({id,error:String(err&&err.message||err)})}};`;
+let worker = null; const pending = new Map(); let jobId = 0;
+try {
+  worker = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })));
+  worker.onmessage = e => { const p = pending.get(e.data.id); if (!p) return; pending.delete(e.data.id); e.data.error ? p.rej(new Error(e.data.error)) : p.res(e.data.r); };
+  worker.onerror = () => { worker = null; for (const [id, p] of pending) { pending.delete(id); try { p.res(analyse(p.inp)); } catch (err) { p.rej(err); } } };
+} catch { worker = null; }
+function analyseAsync(inp){
+  if (!worker) return Promise.resolve().then(() => analyse(inp));
+  return new Promise((res, rej) => { const id = ++jobId; pending.set(id, { res, rej, inp }); worker.postMessage({ id, ...inp }); });
 }
 
-/* ---------- gather files into models ---------- */
-async function readJson(f){ try { return JSON.parse(await f.text()); } catch { return null; } }
+/* ================= files → models ================= */
 function keyOf(path){
   const low = path.toLowerCase(), base = low.split('/').pop(), dir = low.slice(0, low.length - base.length);
-  let m = base.match(/rank_0*(\d+)/) || base.match(/(?:model|summary_confidences|full_data|confidences|scores|sample)[_-]0*(\d+)/);
+  const m = base.match(/rank_0*(\d+)/) || base.match(/(?:model|summary_confidences|full_data|confidences|scores|sample)[_-]0*(\d+)/);
   return { dir, base, idx: m ? +m[1] : null, key: dir + '#' + (m ? +m[1] : '') };
 }
 async function openFiles(list){
@@ -410,38 +642,41 @@ async function openFiles(list){
     if (/\.zip$/i.test(path)) { try { files.push(...await unzip(await f.arrayBuffer())); } catch (e) { setMsg($('#openMsg'), e.message, true); } }
     else files.push({ path, text: () => f.text() });
   }
-  const structs = [], confs = [], sums = [], paes = [];
+  const structs = [], confs = [], sums = [], paes = [], others = [];
   for (const f of files) {
     const k = keyOf(f.path); f.k = k;
     if (/\.(cif|mmcif|pdb|ent)$/.test(k.base)) structs.push(f);
     else if (k.base.endsWith('.json')) {
+      if (/\.foldview\.json$/.test(k.base)) { await loadSession(await f.text()); return; }
       if (/summary_confidences/.test(k.base)) sums.push(f);
       else if (/full_data|confidences|scores/.test(k.base)) confs.push(f);
       else if (/aligned_error|pae/.test(k.base)) paes.push(f);
-      else if (!/job_request|_data\.json$|terms|ranking|msa|config/.test(k.base)) confs.push(f);
+      else if (!/job_request|_data\.json$|terms|ranking|msa|config/.test(k.base)) others.push(f);
     }
   }
-  if (!structs.length) { setMsg($('#openMsg'), 'No structure file (.cif or .pdb) found in what you dropped.', true); return; }
+  if (!structs.length) {
+    for (const f of others) { const t = await f.text(); if (/"app"\s*:\s*"FoldView"/.test(t.slice(0, 300))) { await loadSession(t); return; } }
+    setMsg($('#openMsg'), 'No structure file (.cif or .pdb) found in what you dropped.', true); return;
+  }
+  confs.push(...others);
   const pick = (arr, f) => arr.find(x => x.k.key === f.k.key) || arr.find(x => x.k.dir === f.k.dir && x.k.idx == null && f.k.idx == null) || (arr.length === 1 && structs.length === 1 ? arr[0] : null);
-  const models = structs.map(f => ({ file: f, sumF: pick(sums, f), confF: pick(confs, f), paeF: pick(paes, f) || (paes.length === 1 ? paes[0] : null), name: f.path.split('/').pop() }));
+  const models = structs.map(f => ({ file: f, sumF: pick(sums, f), confF: pick(confs, f), paeF: pick(paes, f) || (paes.length === 1 ? paes[0] : null), name: f.path.split('/').pop(), parsed: null, text: null }));
   models.sort((a, b) => (a.file.k.dir > b.file.k.dir ? 1 : a.file.k.dir < b.file.k.dir ? -1 : 0) || ((a.file.k.idx ?? -1) - (b.file.k.idx ?? -1)) || (/unrelaxed/.test(a.name) - /unrelaxed/.test(b.name)));
-  S.models = models;
-  const sel = $('#modelSel');
-  sel.innerHTML = models.map((m, i) => `<option value="${i}">${esc(m.name)}${i === 0 && models.length > 1 ? ' (top ranked)' : ''}</option>`).join('');
+  for (const m of models) if (m.sumF) { try { m.summary = JSON.parse(await m.sumF.text()); } catch {} }
+  S.models = models; S.cmp = null; S.overlay = false; $('#ovlOn').checked = false;
+  $('#modelSel').innerHTML = models.map((m, i) => `<option value="${i}">${esc(m.name)}${i === 0 && models.length > 1 ? ' (top ranked)' : ''}</option>`).join('');
   $('#modelPick').classList.toggle('hidden', models.length < 2);
-  await selectModel(0);
+  await selectModel(0, false);
 }
-async function selectModel(i){
-  const m = S.models[i]; if (!m) return; S.cur = i;
-  status('Reading ' + m.name + '…');
-  const text = await m.file.text();
-  const fmtName = /\.(pdb|ent)$/i.test(m.name) ? 'pdb' : 'mmcif';
-  const chains = buildChains(fmtName === 'pdb' ? parsePdb(text) : parseCif(text));
-  const model = { name: m.name, text, format: fmtName, summary: m.sumF ? await readJson(m.sumF) : null, conf: m.confF ? await readJson(m.confF) : null, paeJson: m.paeF ? await readJson(m.paeF) : null };
-  attachConfidence(model, chains);
-  const job = m.name.replace(/^fold_/, '').replace(/(_model_\d+)?\.(cif|mmcif|pdb|ent)$/i, '').replace(/_(un)?relaxed_rank_\d+.*$/i, '');
-  model.title = (/^model$/i.test(job) ? m.file.path.split('/').slice(-2, -1)[0] : job) || m.name; model.source = describeSource(m);
-  await showModel(model, chains);
+async function loadParsed(i){
+  const m = S.models[i];
+  if (!m.parsed) {
+    m.text = await m.file.text();
+    const fmtName = /\.(pdb|ent)$/i.test(m.name) ? 'pdb' : 'mmcif';
+    m.format = fmtName;
+    m.parsed = await analyseAsync({ text: m.text, format: fmtName, summary: m.sumF ? await m.sumF.text() : null, conf: m.confF ? await m.confF.text() : null, paeJson: m.paeF ? await m.paeF.text() : null });
+  }
+  return m;
 }
 function describeSource(m){
   const n = m.name.toLowerCase();
@@ -450,25 +685,34 @@ function describeSource(m){
   if (m.confF && /confidences/.test(m.confF.path)) return 'AlphaFold 3 · ' + m.name;
   return m.name;
 }
-$('#modelSel').onchange = e => enqueue(() => selectModel(+e.target.value));
+async function selectModel(i, keep){
+  status('Reading ' + (S.models[i]?.name || '') + '…');
+  const m = await loadParsed(i); S.cur = i; $('#modelSel').value = i;
+  const p = m.parsed;
+  const job = m.name.replace(/^fold_/, '').replace(/(_model_\d+)?\.(cif|mmcif|pdb|ent)$/i, '').replace(/_(un)?relaxed_rank_\d+.*$/i, '');
+  const model = { name: m.name, text: m.text, format: m.format, ...p, title: (/^model$/i.test(job) ? m.file.path.split('/').slice(-2, -1)[0] : job) || m.name, source: describeSource(m), idx: i };
+  await showModel(model, keep);
+}
+$('#modelSel').onchange = e => { S.cmp = null; S.overlay = false; $('#ovlOn').checked = false; setMsg($('#cmpMsg'), ''); enqueue(() => selectModel(+e.target.value, true)); };
 
-/* ---------- fetch from AlphaFold DB ---------- */
+/* ================= AlphaFold DB fetch ================= */
 const ACC = /^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})$/i;
-const blockedText = 'Could not reach AlphaFold DB. Inside the Claude page viewer web requests are blocked, so Fetch only works in the downloaded StructView.html file. You can also download a model from the AlphaFold DB website and drop it into "Open my prediction". Outside Claude, check your internet connection.';
+const blockedText = 'Could not reach AlphaFold DB. Inside the Claude page viewer web requests are blocked, so Fetch works only on the hosted app or the downloaded file. You can also download a model from the AlphaFold DB website and drop it into "Open my prediction". Otherwise, check your internet connection.';
 async function getJSON(url){
-  let r; try { r = await fetch(url); } catch { const e = new Error(blockedText); e.blocked = true; throw e; }
+  let r; try { r = await fetch(url); } catch { throw new Error(blockedText); }
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('Server answered ' + r.status + ' for ' + url);
   return r.json();
 }
 $('#fetchForm').onsubmit = ev => { ev.preventDefault(); const q = $('#q').value.trim(); if (q) enqueue(() => doFetch(q)); };
+$('#exampleBtn').onclick = () => { $('#q').value = 'P0A6F5'; enqueue(() => doFetch('P0A6F5')); };
 async function doFetch(q){
-  const msg = $('#fetchMsg'); $('#results').innerHTML = '';
+  const msg = $('#fetchMsg'); $('#results').innerHTML = ''; tab('Fetch');
   try {
     if (ACC.test(q)) return await loadAfdb(q.toUpperCase());
     setMsg(msg, 'Searching UniProt…');
-    const url = 'https://rest.uniprot.org/uniprotkb/search?query=' + encodeURIComponent(q) + '&fields=accession,gene_names,organism_name,protein_name,length&size=12&format=json';
-    const j = await getJSON(url); const hits = j?.results || [];
+    const j = await getJSON('https://rest.uniprot.org/uniprotkb/search?query=' + encodeURIComponent(q) + '&fields=accession,gene_names,organism_name,protein_name,length&size=12&format=json');
+    const hits = j?.results || [];
     if (!hits.length) { setMsg(msg, 'No UniProt entries found for "' + q + '".', true); return; }
     setMsg(msg, 'Pick a protein to fetch its AlphaFold model:');
     $('#results').innerHTML = hits.map(h => {
@@ -480,7 +724,7 @@ async function doFetch(q){
 }
 $('#results').onclick = e => { const b = e.target.closest('button[data-acc]'); if (b) enqueue(() => loadAfdb(b.dataset.acc).catch(err => setMsg($('#fetchMsg'), err.message, true))); };
 async function loadAfdb(acc){
-  const msg = $('#fetchMsg'); setMsg(msg, 'Asking AlphaFold DB for ' + acc + '…');
+  const msg = $('#fetchMsg'); setMsg(msg, 'Asking AlphaFold DB for ' + acc + '…'); $('#fetchActions').classList.add('hidden');
   const arr = await getJSON('https://alphafold.ebi.ac.uk/api/prediction/' + encodeURIComponent(acc));
   const e = Array.isArray(arr) ? (arr.find(x => /-F1$/.test(x.entryId || x.modelEntityId || '')) || arr[0]) : null;
   if (!e) { setMsg(msg, 'AlphaFold DB has no model for ' + acc + '.', true); return; }
@@ -491,93 +735,159 @@ async function loadAfdb(acc){
   const text = await r.text();
   let paeJson = null; if (e.paeDocUrl) { try { paeJson = await getJSON(e.paeDocUrl); } catch {} }
   const format = /\.pdb$/i.test(url) ? 'pdb' : 'mmcif';
-  const chains = buildChains(format === 'pdb' ? parsePdb(text) : parseCif(text));
-  if (chains.length === 1) chains[0].defName = e.gene || acc;
-  const model = { name: acc, text, format, paeJson, title: (e.gene ? e.gene + ' · ' : '') + (e.uniprotDescription || acc),
+  status('Reading model…');
+  const p = await analyseAsync({ text, format, paeJson: paeJson ? JSON.stringify(paeJson) : null });
+  if (p.chains.length === 1) p.chains[0].defName = e.gene || acc;
+  const model = { name: acc, text, format, ...p, title: (e.gene ? e.gene + ' · ' : '') + (e.uniprotDescription || acc),
     source: 'AlphaFold DB · ' + (e.organismScientificName || '') + ' · ' + acc + (e.latestVersion ? ' · v' + e.latestVersion : ''), afdb: acc };
-  attachConfidence(model, chains);
   setMsg(msg, 'Loaded ' + acc + '. ');
   msg.insertAdjacentHTML('beforeend', `<a href="https://alphafold.ebi.ac.uk/entry/${esc(acc)}" target="_blank" rel="noopener">AlphaFold DB page</a> · <a href="https://www.uniprot.org/uniprotkb/${esc(acc)}/entry" target="_blank" rel="noopener">UniProt</a>`);
-  S.models = []; $('#modelPick').classList.add('hidden');
-  await showModel(model, chains);
+  $('#fetchActions').classList.remove('hidden');
+  S.models = []; S.cmp = null; S.overlay = false; $('#modelPick').classList.add('hidden');
+  try { if (location.hash !== '#' + acc) history.replaceState(null, '', '#' + acc); } catch {}
+  await showModel(model, false);
 }
 
-/* ---------- show a model: side panels + 3D ---------- */
-async function showModel(model, chains){
-  S.m = model; S.hl = [];
-  chains.forEach((c, i) => {
-    const saved = store.get('sv-chain:' + hash(c.seq));
-    c.color = saved?.color || PALETTE[i % PALETTE.length];
-    c.name = saved?.name || c.defName || (c.poly ? 'Chain ' + c.id : c.res[0]?.name || c.id);
-    c.visible = true;
+/* ================= show a model ================= */
+async function showModel(model, keep){
+  const prev = S.chains, sig = cs => cs.map(c => c.id + ':' + c.seq).join('|');
+  const same = keep && prev.length && sig(prev) === sig(model.chains);
+  S.m = model; S.tok = new Map();
+  if (model.tokCh) model.tokCh.forEach((c, i) => { const k = c + '|' + model.tokRes[i]; if (!S.tok.has(k)) S.tok.set(k, i); });
+  const pal = paletteColors();
+  model.chains.forEach((c, i) => {
+    const old = same ? prev[i] : null, saved = store.get('fv-chain:' + hash(c.seq));
+    c.color = old?.color || saved?.color || pal[i % pal.length];
+    c.name = old?.name || saved?.name || c.defName || (c.poly ? 'Chain ' + c.id : c.res[0]?.name || c.id);
+    c.visible = old ? old.visible : true;
     const ps = c.res.map(r => r.p).filter(isFinite); c.plddt = ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : NaN;
   });
-  S.chains = chains;
-  const polyRes = chains.filter(c => c.poly).flatMap(c => c.res).map(r => r.p).filter(isFinite);
+  S.chains = model.chains;
+  if (!same) { S.hl = []; hist.length = 0; }
+  const polyRes = S.chains.filter(c => c.poly).flatMap(c => c.res).map(r => r.p).filter(isFinite);
   S.hasPlddt = polyRes.length > 0 && Math.max(...polyRes) - Math.min(...polyRes) > 0.01 && Math.max(...polyRes) <= 100.5;
   model.meanPlddt = S.hasPlddt ? polyRes.reduce((a, b) => a + b, 0) / polyRes.length : NaN;
+  if (!same) S.initial = snap();
   $('#tools').classList.remove('hidden'); $('#bar').classList.remove('hidden');
-  renderInfo(); renderChains(); renderHl(); renderLegend(); drawPae();
-  await loadStructure(false);
+  computeInterfaces();
+  renderAll();
+  await loadStructure(same);
+  updUndo();
 }
+function renderAll(){ renderInfo(); renderChains(); renderPalettes(); renderColorSel(); renderLook(); renderHl(); renderIface(); renderLegend(); renderModels(); renderMeas(); drawPae(); drawPlddt(); }
 function renderInfo(){
   const m = S.m, sc = m.scores || {}, nPoly = S.chains.filter(c => c.poly).length;
   $('#title').textContent = m.title; $('#src').textContent = m.source;
   const tiles = [];
-  if (sc.iptm != null) tiles.push(['ipTM', fmt(sc.iptm), 'interface']);
-  if (sc.ptm != null) tiles.push(['pTM', fmt(sc.ptm), 'overall fold']);
-  if (isFinite(m.meanPlddt)) tiles.push(['pLDDT', fmt(m.meanPlddt, 1), 'mean, 0–100']);
-  if (sc.rank != null) tiles.push(['Rank score', fmt(sc.rank), 'AlphaFold 3']);
-  $('#tiles').innerHTML = tiles.map(t => `<div class="tile"><span>${t[0]}</span><b>${t[1]}</b><span>${t[2]}</span></div>`).join('');
+  if (sc.iptm != null) tiles.push(['ipTM', fmt(sc.iptm), 'interface', 'iptm']);
+  if (sc.ptm != null) tiles.push(['pTM', fmt(sc.ptm), 'overall fold', 'ptm']);
+  if (isFinite(m.meanPlddt)) tiles.push(['pLDDT', fmt(m.meanPlddt, 1), 'mean, 0–100', 'mean']);
+  if (sc.rank != null) tiles.push(['Rank score', fmt(sc.rank), 'AlphaFold 3', 'rank']);
+  $('#tiles').innerHTML = tiles.map(t => `<div class="tile"><button class="q" data-tip="${t[3]}" aria-label="What is ${t[0]}?">?</button><span>${t[0]}</span><b>${t[1]}</b><span>${t[2]}</span></div>`).join('');
   const v = $('#verdict'); let cls = '', txt = '';
   if (sc.iptm != null) {
     if (sc.iptm >= 0.8) { cls = 'good'; txt = 'ipTM above 0.8: the chains are placed confidently relative to each other.'; }
-    else if (sc.iptm >= 0.6) { cls = 'mid'; txt = 'ipTM 0.6–0.8 is a grey zone: the interface may or may not be right. Check the PAE blocks between chains.'; }
+    else if (sc.iptm >= 0.6) { cls = 'mid'; txt = 'ipTM 0.6–0.8 is a grey zone: the interface may or may not be right. Check the PAE blocks between chains and the interface table.'; }
     else { cls = 'bad'; txt = 'ipTM below 0.6: the interface is probably not reliable.'; }
   } else if (isFinite(m.meanPlddt)) {
-    const b = BINS.find(b => m.meanPlddt > b.min); cls = m.meanPlddt > 70 ? 'good' : m.meanPlddt > 50 ? 'mid' : 'bad';
-    txt = 'Mean pLDDT is ' + b.l.toLowerCase().replace(/ \(.*/, '') + '.' + (nPoly === 1 ? ' Single protein, so ipTM does not apply.' : ' No ipTM found; add the scores .json file to see it.');
+    const b = binOf('plddt', m.meanPlddt);
+    cls = m.meanPlddt > 70 ? 'good' : m.meanPlddt > 50 ? 'mid' : 'bad';
+    txt = 'Mean pLDDT is ' + (b ? b.l.toLowerCase().replace(/ \(.*/, '') : '') + '.' + (nPoly === 1 ? ' Single protein, so ipTM does not apply.' : ' No ipTM found; add the scores .json file to see it.');
   }
   if (sc.clash) txt += ' Warning: AlphaFold reports clashes in this model.';
   if (sc.disordered > 0.3) txt += ' About ' + Math.round(sc.disordered * 100) + '% of it is predicted disordered.';
   v.className = 'verdict ' + cls; v.textContent = txt; v.classList.toggle('hidden', !txt);
-  const pairs = sc.pairs, ids = S.m.tokCh ? [...new Set(S.m.tokCh)] : S.chains.map(c => c.id);
+  const pairs = sc.pairs, ids = m.tokCh ? [...new Set(m.tokCh)] : S.chains.map(c => c.id);
   if (Array.isArray(pairs) && pairs.length > 1) {
     const lab = i => ids[i] ?? String.fromCharCode(65 + i);
     const cell = v => { const t = Math.max(0, Math.min(1, v)); return `<td style="text-align:center;font-variant-numeric:tabular-nums;background:color-mix(in srgb,#1d8a4a ${Math.round(t * 70)}%,transparent);color:${t > 0.6 ? '#fff' : 'inherit'}">${fmt(v)}</td>`; };
     $('#pairTable').innerHTML = `<tr><td></td>${pairs.map((_, j) => `<td class="id">${esc(lab(j))}</td>`).join('')}</tr>` + pairs.map((row, i) => `<tr><td class="id">${esc(lab(i))}</td>${row.map(cell).join('')}</tr>`).join('');
     $('#pairWrap').classList.remove('hidden');
   } else $('#pairWrap').classList.add('hidden');
+  setMsg($('#afMsg'), '');
 }
+
+/* ================= chains + palettes ================= */
+function paletteColors(){ if (SET.palette === 'mine') return store.get('fv-mycolors') || PALETTES.pastel[1]; return (PALETTES[SET.palette] || PALETTES.pastel)[1]; }
+function renderPalettes(){
+  const mine = store.get('fv-mycolors');
+  $('#palSel').innerHTML = '<option value="" disabled>Colour preset…</option>' + Object.entries(PALETTES).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join('') + (mine ? '<option value="mine">My colours</option>' : '');
+  $('#palSel').value = (SET.palette === 'mine' && !mine) ? 'pastel' : SET.palette;
+}
+$('#palSel').onchange = e => { pushHist(); SET.palette = e.target.value; saveSet(); const pal = paletteColors(); S.chains.forEach((c, i) => { c.color = pal[i % pal.length]; store.set('fv-chain:' + hash(c.seq), { name: c.name, color: c.color }); }); renderChains(); recolor(); drawPae(); drawPlddt(); };
+$('#palSave').onclick = () => { store.set('fv-mycolors', S.chains.map(c => c.color)); SET.palette = 'mine'; saveSet(); renderPalettes(); };
 function renderChains(){
   $('#chainTable').innerHTML = S.chains.map((c, i) => `<tr>
     <td class="id">${esc(c.id)}</td>
     <td style="width:44px"><input type="color" data-i="${i}" data-k="color" value="${esc(c.color)}" aria-label="Colour of chain ${esc(c.id)}"></td>
     <td><input type="text" data-i="${i}" data-k="name" value="${esc(c.name)}" aria-label="Name of chain ${esc(c.id)}"></td>
-    <td class="meta">${c.poly ? c.res.length + ' aa' : esc(c.type)}${isFinite(c.plddt) && c.poly ? `<br><span class="dot" style="background:${BINS.find(b => c.plddt > b.min).c}"></span>${fmt(c.plddt, 0)}` : ''}</td>
+    <td class="meta">${c.poly ? c.res.length + (c.type === 'protein' ? ' aa' : ' nt') : esc(c.type)}${isFinite(c.plddt) && c.poly ? `<br><span class="dot" style="background:${binOf('plddt', c.plddt).c}"></span>${fmt(c.plddt, 0)}` : ''}</td>
     <td style="width:28px"><input type="checkbox" class="eye" data-i="${i}" data-k="visible" ${c.visible ? 'checked' : ''} aria-label="Show chain ${esc(c.id)}"></td></tr>`).join('');
 }
+$('#chainTable').addEventListener('focusin', e => { if (e.target.dataset.k) pushHist(); });
 $('#chainTable').addEventListener('input', e => {
   const el = e.target, c = S.chains[+el.dataset.i]; if (!c) return;
-  if (el.dataset.k === 'color') { c.color = el.value; debounce('col', () => enqueue(applyColors), 120); drawPae(); }
-  if (el.dataset.k === 'name') { c.name = el.value; renderHlOptions(); }
-  if (el.dataset.k === 'visible') { c.visible = el.checked; enqueue(() => loadStructure(true)); return; }
-  store.set('sv-chain:' + hash(c.seq), { name: c.name, color: c.color });
+  if (el.dataset.k === 'color') { c.color = el.value; debounce('col', recolor, 120); drawPae(); drawPlddt(); }
+  if (el.dataset.k === 'name') { c.name = el.value; renderHlOptions(); renderIface(); if (SET.chainLabels) debounce('lab', () => enqueue(() => loadStructure(true)), 700); }
+  if (el.dataset.k === 'visible') { pushHist(); c.visible = el.checked; if (SET.chainLabels) enqueue(() => loadStructure(true)); else applyVisibility(); return; }
+  store.set('fv-chain:' + hash(c.seq), { name: c.name, color: c.color });
 });
-function renderLegend(){
-  $('#plddtLegend').innerHTML = S.hasPlddt ? BINS.map(b => `<span><span class="dot" style="background:${b.c}"></span>${b.l}</span>`).join('') : '<span class="hint" style="grid-column:1/-1;margin:0">No pLDDT values in this file.</span>';
-  $('#segColor').querySelector('[data-v=plddt]').disabled = !S.hasPlddt;
-  if (!S.hasPlddt && S.colorBy === 'plddt') setSeg('#segColor', 'chain');
-}
 
-/* ---------- highlights ---------- */
+/* ================= look controls ================= */
+function renderColorSel(){
+  const opts = [['chain', 'Chain'], ['plddt', 'pLDDT confidence'], ['rainbow', SCHEMES.rainbow.name], ['hydro', SCHEMES.hydro.name]];
+  if (S.m?.cmax) opts.push(['contact', SCHEMES.contact.name]);
+  if (S.cmp?.spread) opts.push(['spread', SCHEMES.spread.name]);
+  if (!opts.some(o => o[0] === SET.colorBy) || (SET.colorBy === 'plddt' && !S.hasPlddt)) SET.colorBy = 'chain';
+  $('#colorSel').innerHTML = opts.map(([v, l]) => `<option value="${v}" ${v === 'plddt' && !S.hasPlddt ? 'disabled' : ''}>${esc(l)}</option>`).join('');
+  $('#colorSel').value = SET.colorBy;
+}
+function renderLook(){
+  setSeg('#segRep', SET.rep); setSeg('#segLow', SET.lowMode); setSeg('#segLight', SET.light); setSeg('#segBg', SET.bgMode);
+  $('#lowThr').value = SET.lowThr; for (const b of $$('#segLow button')) b.disabled = !S.hasPlddt; $('#lowThr').disabled = !S.hasPlddt;
+  $('#bgCol').value = SET.bgCustom; $('#bgCol').classList.toggle('hidden', SET.bgMode !== 'custom');
+  $('#fogOn').checked = SET.fog; $('#ligOn').checked = SET.lig; $('#seqOn').checked = SET.seq; $('#chainLab').checked = SET.chainLabels; $('#hlLab').checked = SET.hlLabels; $('#sticksOn').checked = SET.sticks; $('#ifaceSticks').checked = SET.ifaceSticks;
+  $('#lightHint').textContent = SET.light === 'studio' ? 'Studio uses realistic light bouncing. If the view feels slow, switch back to Soft shadows.' : SET.light === 'flat' ? 'Outlined gives a flat, illustration-like look with dark edges.' : 'Soft shadows give the ChimeraX-style look.';
+  $('#cutoff').value = SET.cutoff;
+  $('#exSize').value = SET.exSize; $('#exTrans').checked = SET.exTrans; $('#exTrim').checked = SET.exTrim; $('#legendSel').value = SET.legend; $('#legendSize').value = SET.legendSize;
+  $('#movLen').value = SET.movLen; $('#movSize').value = SET.movSize; $('#movAxis').value = SET.movAxis; $('#movTurn').value = SET.movTurn;
+  for (const [id, k] of [['#exSize','exSize'],['#legendSel','legend'],['#legendSize','legendSize'],['#movLen','movLen'],['#movSize','movSize'],['#movAxis','movAxis'],['#movTurn','movTurn']]) if (!$(id).value) { SET[k] = DEF[k]; $(id).value = DEF[k]; }
+}
+const reload = () => S.m && enqueue(() => loadStructure(true));
+const recolor = () => enqueue(applyColors);
+seg('#segRep', 'rep', reload);
+seg('#segLow', 'lowMode', reload);
+seg('#segLight', 'light', () => { renderLook(); applyLight(); });
+seg('#segBg', 'bgMode', () => { renderLook(); applyLight(); styleLabels(); });
+seg('#segTheme', 'theme', applyTheme);
+$('#colorSel').onchange = e => { pushHist(); SET.colorBy = e.target.value; saveSet(); renderLegend(); recolor(); };
+$('#lowThr').onchange = e => { pushHist(); SET.lowThr = Math.max(10, Math.min(95, +e.target.value || 50)); saveSet(); if (SET.lowMode !== 'show') reload(); };
+$('#bgCol').oninput = e => { SET.bgCustom = e.target.value; saveSet(); applyLight(); };
+const bindChk = (id, key, after) => { $(id).onchange = e => { pushHist(); SET[key] = e.target.checked; saveSet(); after(); }; };
+bindChk('#fogOn', 'fog', () => applyLight());
+bindChk('#ligOn', 'lig', reload);
+bindChk('#seqOn', 'seq', () => setSeq(SET.seq));
+bindChk('#chainLab', 'chainLabels', reload);
+bindChk('#hlLab', 'hlLabels', reload);
+bindChk('#sticksOn', 'sticks', reload);
+bindChk('#ifaceSticks', 'ifaceSticks', reload);
+for (const [id, key] of [['#exSize','exSize'],['#legendSel','legend'],['#legendSize','legendSize'],['#movLen','movLen'],['#movSize','movSize'],['#movAxis','movAxis'],['#movTurn','movTurn']]) $(id).onchange = e => { SET[key] = e.target.value; saveSet(); };
+for (const [id, key] of [['#exTrans','exTrans'],['#exTrim','exTrim']]) $(id).onchange = e => { SET[key] = e.target.checked; saveSet(); };
+
+/* ================= highlights ================= */
+const hlRanges = h => h.ranges || [{ ch: h.ch, b: Math.min(h.from, h.to), e: Math.max(h.from, h.to) }];
+const hlValid = h => h.ranges ? h.ranges.length > 0 : (h.ch && isFinite(h.from) && isFinite(h.to));
+const chainName = id => S.chains.find(c => c.id === id)?.name || id;
+const hlText = h => h.label || (h.ranges ? h.ranges.length + ' stretches' : chainName(h.ch) + ' ' + Math.min(h.from, h.to) + '–' + Math.max(h.from, h.to));
 function renderHlOptions(){
-  for (const sel of document.querySelectorAll('#hlList select')) {
-    const v = sel.value; sel.innerHTML = S.chains.filter(c => c.poly).map(c => `<option value="${esc(c.id)}">${esc(c.id)}: ${esc(c.name)}</option>`).join(''); sel.value = v;
-  }
+  for (const sel of $$('#hlList select')) { const v = sel.value; sel.innerHTML = S.chains.filter(c => c.poly).map(c => `<option value="${esc(c.id)}">${esc(c.id)}: ${esc(c.name)}</option>`).join(''); sel.value = v; }
 }
 function renderHl(){
-  $('#hlList').innerHTML = S.hl.map((h, i) => `<div class="hl" data-i="${i}">
+  $('#hlList').innerHTML = S.hl.map((h, i) => h.ranges ? `<div class="hl" data-i="${i}">
+    <input type="color" data-k="color" value="${esc(h.color)}" aria-label="Highlight colour">
+    <span class="span">${esc(h.ranges.reduce((a, r) => a + r.e - r.b + 1, 0))} residues in ${esc(h.ranges.length)} stretch${h.ranges.length === 1 ? '' : 'es'}</span>
+    <button class="x" data-k="del" aria-label="Remove highlight">×</button>
+    <input type="text" class="lab" data-k="label" value="${esc(h.label)}" placeholder="Label for the legend" aria-label="Highlight label"></div>` : `<div class="hl" data-i="${i}">
     <input type="color" data-k="color" value="${esc(h.color)}" aria-label="Highlight colour">
     <select data-k="ch" aria-label="Chain"></select>
     <input type="number" data-k="from" value="${h.from}" aria-label="From residue">
@@ -585,83 +895,96 @@ function renderHl(){
     <button class="x" data-k="del" aria-label="Remove highlight">×</button>
     <input type="text" class="lab" data-k="label" value="${esc(h.label)}" placeholder="Label for the legend (optional)" aria-label="Highlight label"></div>`).join('');
   renderHlOptions();
-  document.querySelectorAll('#hlList .hl').forEach((row, i) => { row.querySelector('select').value = S.hl[i].ch; });
+  $$('#hlList .hl').forEach(row => { const h = S.hl[+row.dataset.i], s = row.querySelector('select'); if (s) s.value = h.ch; });
+  $('#hlCount').textContent = S.hl.length ? S.hl.length + ' active' : '';
 }
-$('#addHl').onclick = () => {
-  const c = S.chains.find(c => c.poly); if (!c) return;
-  const last = c.res[c.res.length - 1].n;
-  S.hl.push({ ch: c.id, from: Math.max(c.res[0].n, last - 8), to: last, color: '#d62728', label: '' });
-  renderHl(); enqueue(applyColors);
-};
+function addHighlight(h, tag){ pushHist(); if (tag) { S.hl = S.hl.filter(x => x.tag !== tag); h.tag = tag; } S.hl.push(h); renderHl(); hlChanged(); }
+const hlChanged = () => { if (SET.sticks || SET.hlLabels) reload(); else recolor(); };
+$('#addHl').onclick = () => { const c = S.chains.find(c => c.poly); if (!c) return; const last = c.res[c.res.length - 1].n; addHighlight({ ch: c.id, from: Math.max(c.res[0].n, last - 8), to: last, color: '#d62728', label: '' }); };
+$('#clearHl').onclick = () => { if (!S.hl.length) return; pushHist(); S.hl = []; renderHl(); hlChanged(); };
+$('#hlList').addEventListener('focusin', () => pushHist());
 $('#hlList').addEventListener('input', e => {
   const row = e.target.closest('.hl'); if (!row) return; const h = S.hl[+row.dataset.i], k = e.target.dataset.k;
   if (k === 'from' || k === 'to') h[k] = parseInt(e.target.value); else h[k] = e.target.value;
-  if (k !== 'label') debounce('hl', () => enqueue(applyColors), 200);
+  if (k === 'label') { if (SET.hlLabels) debounce('hll', reload, 700); return; }
+  debounce('hl', (SET.sticks && k !== 'color') || (SET.hlLabels && k !== 'color') ? reload : recolor, 250);
 });
-$('#hlList').addEventListener('click', e => {
-  if (e.target.dataset.k !== 'del') return; const row = e.target.closest('.hl');
-  S.hl.splice(+row.dataset.i, 1); renderHl(); enqueue(applyColors);
-});
+$('#hlList').addEventListener('click', e => { if (e.target.dataset.k !== 'del') return; pushHist(); S.hl.splice(+e.target.closest('.hl').dataset.i, 1); renderHl(); hlChanged(); });
 
-/* ---------- PAE plot ---------- */
-const paeCv = $('#pae');
-function paeColor(v){
-  const stops = [[0,[13,94,48]],[10,[90,169,107]],[20,[205,232,201]],[30,[255,255,255]]];
-  v = Math.max(0, Math.min(30, v)); let k = 0; while (k < stops.length - 2 && v > stops[k + 1][0]) k++;
-  const [a, ca] = stops[k], [b, cb] = stops[k + 1], t = (v - a) / (b - a);
-  return [0,1,2].map(i => Math.round(ca[i] + (cb[i] - ca[i]) * t));
-}
-let paeImg = null;
-function drawPae(){
-  const has = !!S.m?.pae; $('#paeWrap').classList.toggle('hidden', !has); $('#noPae').classList.toggle('hidden', has || !S.m);
-  if (!has) return;
-  const { n, a } = S.m.pae;
-  if (!paeImg || paeImg.src !== a) {
-    const off = document.createElement('canvas'); off.width = n; off.height = n; const cx = off.getContext('2d'), im = cx.createImageData(n, n);
-    for (let i = 0; i < n * n; i++) { const c = paeColor(a[i]); im.data.set([c[0], c[1], c[2], 255], i * 4); }
-    cx.putImageData(im, 0, 0); paeImg = { src: a, cv: off };
-  }
-  const W = paeCv.clientWidth, dpr = window.devicePixelRatio || 1; if (!W) return;
-  paeCv.width = W * dpr; paeCv.height = W * dpr;
-  const g = paeCv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, W);
-  const M = 14, P = W - M - 2; paeGeom = { M, P, n };
-  g.imageSmoothingEnabled = n > P; g.drawImage(paeImg.cv, M, M, P, P);
-  const tc = S.m.tokCh, cols = Object.fromEntries(S.chains.map(c => [c.id, c.color]));
-  let s = 0; g.font = '600 10px "Hanken Grotesk", Arial, sans-serif'; g.textBaseline = 'middle';
-  for (let i = 1; i <= n; i++) {
-    if (i === n || tc[i] !== tc[s]) {
-      const x0 = M + s / n * P, x1 = M + i / n * P;
-      g.fillStyle = cols[tc[s]] || '#999'; g.fillRect(x0, 2, x1 - x0, 8); g.fillRect(2, x0, 8, x1 - x0);
-      if (i < n) { g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x1, M); g.lineTo(x1, M + P); g.moveTo(M, x1); g.lineTo(M + P, x1); g.stroke(); }
-      s = i;
+/* ================= interfaces ================= */
+function computeInterfaces(){
+  const m = S.m, A = m?.atoms; S.iface = []; if (!A) return;
+  const cut = +SET.cutoff || 4, c2 = cut * cut, n = A.x.length, cell = cut;
+  const key = (i, j, k) => ((i + 1024) * 2048 + (j + 1024)) * 2048 + (k + 1024);
+  const grid = new Map(), gx = new Int32Array(n), gy = new Int32Array(n), gz = new Int32Array(n);
+  for (let a = 0; a < n; a++) { if (!A.heavy[a]) continue; gx[a] = Math.floor(A.x[a] / cell); gy[a] = Math.floor(A.y[a] / cell); gz[a] = Math.floor(A.z[a] / cell); const k = key(gx[a], gy[a], gz[a]); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(a); }
+  const pairs = new Map();
+  for (let a = 0; a < n; a++) {
+    if (!A.heavy[a]) continue;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      const l = grid.get(key(gx[a] + dx, gy[a] + dy, gz[a] + dz)); if (!l) continue;
+      for (const b of l) {
+        if (b <= a || A.ci[b] === A.ci[a]) continue;
+        const ddx = A.x[a] - A.x[b], ddy = A.y[a] - A.y[b], ddz = A.z[a] - A.z[b], d2 = ddx * ddx + ddy * ddy + ddz * ddz;
+        if (d2 > c2) continue;
+        let ca = A.ci[a], ra = A.ri[a], cb = A.ci[b], rb = A.ri[b]; if (ca > cb) { [ca, cb] = [cb, ca]; [ra, rb] = [rb, ra]; }
+        const kk = ca + '|' + ra + '|' + cb + '|' + rb, old = pairs.get(kk); if (old === undefined || d2 < old) pairs.set(kk, d2);
+      }
     }
   }
+  const groups = new Map();
+  for (const [kk, d2] of pairs) {
+    const [ca, ra, cb, rb] = kk.split('|').map(Number), gk = ca + '|' + cb;
+    let g = groups.get(gk); if (!g) groups.set(gk, g = { a: S.chains[ca], b: S.chains[cb], resA: new Set(), resB: new Set(), list: [] });
+    g.resA.add(ra); g.resB.add(rb); g.list.push({ ra, rb, d: Math.sqrt(d2) });
+  }
+  const pae = m.pae, tok = (c, r) => S.tok.get(c.id + '|' + r.n) ?? (c.poly ? undefined : S.tok.get(c.id + '|' + c.res[0].n));
+  for (const g of groups.values()) {
+    let s = 0, k = 0;
+    if (pae) for (const p of g.list) { const ta = tok(g.a, g.a.res[p.ra]), tb = tok(g.b, g.b.res[p.rb]); if (ta == null || tb == null) continue; s += (pae.a[ta * pae.n + tb] + pae.a[tb * pae.n + ta]) / 2; k++; }
+    g.ipae = k ? s / k : NaN;
+    const pl = [...[...g.resA].map(i => g.a.res[i].p), ...[...g.resB].map(i => g.b.res[i].p)].filter(isFinite);
+    g.plddt = pl.length ? pl.reduce((x, y) => x + y, 0) / pl.length : NaN;
+    for (const p of g.list) { const ta = tok(g.a, g.a.res[p.ra]), tb = tok(g.b, g.b.res[p.rb]); p.pae = pae && ta != null && tb != null ? (pae.a[ta * pae.n + tb] + pae.a[tb * pae.n + ta]) / 2 : NaN; }
+    S.iface.push(g);
+  }
+  S.iface.sort((x, y) => y.list.length - x.list.length);
 }
-let paeGeom = null;
-paeCv.addEventListener('mousemove', e => {
-  if (!paeGeom || !S.m?.pae) return; const r = paeCv.getBoundingClientRect(), { M, P, n } = paeGeom;
-  const j = Math.floor((e.clientX - r.left - M) / P * n), i = Math.floor((e.clientY - r.top - M) / P * n);
-  if (i < 0 || j < 0 || i >= n || j >= n) { $('#paeRead').textContent = 'Hover the plot to read values.'; return; }
-  const nm = id => (S.chains.find(c => c.id === id)?.name || id);
-  $('#paeRead').textContent = `Aligned ${nm(S.m.tokCh[i])} ${S.m.tokRes[i]}, scored ${nm(S.m.tokCh[j])} ${S.m.tokRes[j]}: ${fmt(S.m.pae.a[i * n + j], 1)} Å`;
+const toRanges = (c, idxs) => { const ns = [...idxs].map(i => c.res[i].n).sort((a, b) => a - b), out = []; for (const n of ns) { const l = out[out.length - 1]; if (l && n === l.e + 1) l.e = n; else out.push({ ch: c.id, b: n, e: n }); } return out; };
+const resList = (c, idxs) => [...idxs].sort((a, b) => a - b).map(i => { const r = c.res[i]; return (AA[r.name] || r.name) + r.n; }).join(', ');
+function renderIface(){
+  const t = $('#ifaceTable');
+  $('#ifaceCount').textContent = S.iface.length ? S.iface.length + ' found' : '';
+  if (!S.iface.length) { t.innerHTML = ''; $('#ifaceDetail').textContent = S.chains.length > 1 ? 'No chains touch at this distance.' : 'Interfaces need two or more chains.'; return; }
+  t.innerHTML = '<tr><th>Chains</th><th class="num">Residues</th><th class="num">iPAE</th><th class="num">pLDDT</th><th></th></tr>' + S.iface.map((g, i) => `<tr>
+    <td><span class="dot" style="background:${esc(g.a.color)}"></span>${esc(g.a.name)} – <span class="dot" style="background:${esc(g.b.color)}"></span>${esc(g.b.name)}</td>
+    <td class="num">${g.resA.size} + ${g.resB.size}</td><td class="num">${isFinite(g.ipae) ? fmt(g.ipae, 1) + ' Å' : '—'}</td><td class="num">${fmt(g.plddt, 0)}</td>
+    <td style="text-align:right"><button class="btn small" data-i="${i}" data-k="show">Highlight</button></td></tr>`).join('');
+  $('#ifaceDetail').innerHTML = S.iface.slice(0, 6).map(g => `<p style="margin:8px 0 0"><b>${esc(g.a.name)}</b>: ${esc(resList(g.a, g.resA))}<br><b>${esc(g.b.name)}</b>: ${esc(resList(g.b, g.resB))}</p>`).join('');
+}
+$('#ifaceTable').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k=show]'); if (!b) return; const g = S.iface[+b.dataset.i];
+  pushHist(); S.hl = S.hl.filter(h => h.tag !== 'iface-a' && h.tag !== 'iface-b');
+  S.hl.push({ ranges: toRanges(g.a, g.resA), color: '#d62728', label: g.a.name + ' at interface', tag: 'iface-a' }, { ranges: toRanges(g.b, g.resB), color: '#ff9f1c', label: g.b.name + ' at interface', tag: 'iface-b' });
+  renderHl(); hlChanged();
 });
-const paeRO = new ResizeObserver(() => drawPae()); paeRO.observe(paeCv);
+$('#cutoff').onchange = e => { SET.cutoff = Math.max(2.5, Math.min(10, +e.target.value || 4)); saveSet(); computeInterfaces(); renderIface(); if (SET.ifaceSticks) reload(); };
+$('#ifaceCopy').onclick = async () => {
+  const rows = [['Chain 1', 'Residue 1', 'Chain 2', 'Residue 2', 'Min distance (Å)', 'PAE (Å)']];
+  for (const g of S.iface) for (const p of [...g.list].sort((x, y) => x.ra - y.ra || x.rb - y.rb)) { const r1 = g.a.res[p.ra], r2 = g.b.res[p.rb]; rows.push([g.a.name, r1.name + r1.n, g.b.name, r2.name + r2.n, p.d.toFixed(2), isFinite(p.pae) ? p.pae.toFixed(1) : '']); }
+  try { await navigator.clipboard.writeText(rows.map(r => r.join('\t')).join('\n')); setMsg($('#ifaceMsg'), 'Copied ' + (rows.length - 1) + ' contacts. Paste into Excel.'); } catch { setMsg($('#ifaceMsg'), 'Copying is not allowed here.', true); }
+};
 
-/* ---------- Mol* viewer ---------- */
-async function initViewer(){
-  if (!window.molstar) { $('#emptyNote').textContent = 'The 3D viewer could not load. It comes from cdn.jsdelivr.net, so this needs an internet connection. Scores and the PAE plot still work.'; return; }
-  try {
-    const PC = molstar.lib?.plugin?.PluginConfig, cfg = [];
-    if (PC?.Viewport?.ShowIllumination) cfg.push([PC.Viewport.ShowIllumination, false]);
-    if (PC?.Viewport?.ShowXR) cfg.push([PC.Viewport.ShowXR, 'never']);
-    viewer = await molstar.Viewer.create('mol', { layoutIsExpanded: false, layoutShowControls: true, layoutControlsDisplay: 'landscape', collapseRightPanel: true, layoutShowRemoteState: false, layoutShowSequence: true, layoutShowLog: false, layoutShowLeftPanel: false, collapseLeftPanel: true,
-      viewportShowExpand: false, viewportShowSelectionMode: false, viewportShowAnimation: false, viewportShowTrajectoryControls: false, viewportShowScreenshotControls: false, viewportShowSettings: false, viewportShowControls: false, viewportShowToggleFullscreen: false,
-      viewportBackgroundColor: 'white', pdbProvider: 'rcsb', config: cfg });
-    $('#emptyNote').textContent = 'Use Fetch on the left, or drop an AlphaFold Server .zip or ColabFold files anywhere on this page.';
-  } catch (e) { console.error(e); viewer = null; $('#emptyNote').textContent = 'This browser cannot show 3D graphics (WebGL is off). Scores and the PAE plot still work.'; }
+/* ================= colour themes ================= */
+function binOf(scheme, v){ const b = SCHEMES[scheme].bins; return b.find(x => v < x.max) || b[b.length - 1]; }
+function valueFn(by){
+  if (by === 'plddt') return (c, r) => r.p;
+  if (by === 'rainbow') return (c, r, i) => c.res.length > 1 ? i / (c.res.length - 1) : 0;
+  if (by === 'hydro') return (c, r) => KD[AA[r.name]] ?? NaN;
+  if (by === 'contact' && S.m.cmax) return (c, r) => { const t = S.tok.get(c.id + '|' + r.n); return t == null ? NaN : S.m.cmax[t]; };
+  if (by === 'spread' && S.cmp?.spread) return (c, r) => S.cmp.spread.get(c.id + '|' + r.n) ?? NaN;
+  return null;
 }
-const viewerReady = initViewer();
-
 const PROP = n => ({ head: { name: 'structure-query.atom-property.macromolecular.' + n } });
 const F = (n, ...a) => ({ head: { name: n }, args: a });
 const chainEq = id => F('core.rel.eq', PROP('auth_asym_id'), id);
@@ -670,46 +993,93 @@ function selRanges(rs){
   const t = rs.map(r => F('core.logic.and', chainEq(r.ch), F('core.rel.gre', PROP('auth_seq_id'), r.b), F('core.rel.lte', PROP('auth_seq_id'), r.e)));
   return { name: 'expression', params: { head: { name: 'structure-query.generator.atom-groups' }, args: { 'residue-test': t.length === 1 ? t[0] : F('core.logic.or', ...t) } } };
 }
+const selElement = el => ({ name: 'expression', params: { head: { name: 'structure-query.generator.atom-groups' }, args: { 'atom-test': F('core.rel.eq', { head: { name: 'structure-query.atom-property.core.element-symbol' } }, F('structure-query.type.element-symbol', el)) } } });
 const layer = (hex, sel) => ({ theme: { name: 'uniform', params: { value: hexInt(hex), saturation: 0, lightness: 0 } }, selection: sel });
-function colorTheme(){
+function colorTheme(sticks){
   const layers = [];
-  if (S.colorBy === 'plddt' && S.hasPlddt) {
-    for (const bin of BINS) {
+  for (const c of S.chains) layers.push(layer(c.color, selChain(c.id)));
+  const by = SET.colorBy, val = by !== 'chain' ? valueFn(by) : null;
+  if (val) {
+    const bins = SCHEMES[by].bins;
+    bins.forEach((bin, k) => {
       const rs = [];
       for (const c of S.chains) {
         if (!c.poly) continue; let run = null;
-        for (const r of c.res) {
-          const inBin = isFinite(r.p) && r.p > bin.min && (bin === BINS[0] || r.p <= BINS[BINS.indexOf(bin) - 1].min);
-          if (inBin) { if (run && r.n === run.e + 1) run.e = r.n; else { run = { ch: c.id, b: r.n, e: r.n }; rs.push(run); } } else run = null;
-        }
+        c.res.forEach((r, i) => { const v = val(c, r, i); const inb = isFinite(v) && bins.indexOf(binOf(by, v)) === k; if (inb) { if (run && r.n === run.e + 1) run.e = r.n; else { run = { ch: c.id, b: r.n, e: r.n }; rs.push(run); } } else run = null; });
       }
       if (rs.length) layers.push(layer(bin.c, selRanges(rs)));
-    }
-    for (const c of S.chains) if (!c.poly) layers.push(layer(c.color, selChain(c.id)));
-  } else for (const c of S.chains) layers.push(layer(c.color, selChain(c.id)));
-  for (const h of S.hl) if (h.ch && isFinite(h.from) && isFinite(h.to)) layers.push(layer(h.color, selRanges([{ ch: h.ch, b: Math.min(h.from, h.to), e: Math.max(h.from, h.to) }])));
+    });
+  }
+  for (const h of S.hl) if (hlValid(h)) layers.push(layer(h.color, selRanges(hlRanges(h))));
+  if (sticks) for (const [el, c] of [['N', '#3050F8'], ['O', '#FF0D0D'], ['S', '#E5C04A'], ['P', '#FF8000']]) layers.push(layer(c, selElement(el)));
   return { name: 'mvs-multilayer', params: { layers, background: 0xbbbbbb } };
 }
+
+/* ================= Mol* viewer ================= */
+async function initViewer(){
+  if (!window.molstar) { $('#emptyNote').textContent = 'The 3D viewer could not load. It comes from cdn.jsdelivr.net, so this needs an internet connection the first time. Scores and plots still work.'; return; }
+  try {
+    const PC = molstar.lib?.plugin?.PluginConfig, cfg = [];
+    if (PC?.Viewport?.ShowIllumination) cfg.push([PC.Viewport.ShowIllumination, false]);
+    if (PC?.Viewport?.ShowXR) cfg.push([PC.Viewport.ShowXR, 'never']);
+    viewer = await molstar.Viewer.create('mol', { layoutIsExpanded: false, layoutShowControls: true, layoutControlsDisplay: 'landscape', collapseRightPanel: true, layoutShowRemoteState: false, layoutShowSequence: true, layoutShowLog: false, layoutShowLeftPanel: false, collapseLeftPanel: true,
+      viewportShowExpand: false, viewportShowSelectionMode: false, viewportShowAnimation: false, viewportShowTrajectoryControls: false, viewportShowScreenshotControls: false, viewportShowSettings: false, viewportShowControls: false, viewportShowToggleFullscreen: false,
+      pdbProvider: 'rcsb', config: cfg });
+    applyLight();
+    setSeq(false);
+    viewer.plugin.behaviors.interaction.click.subscribe(onPick);
+    $('#emptyNote').textContent = 'Use Fetch on the left, or drop an AlphaFold Server .zip, ColabFold files or a saved session anywhere on this page.';
+  } catch (e) { console.error(e); viewer = null; $('#emptyNote').textContent = 'This browser cannot show 3D graphics (WebGL is off). Scores and plots still work.'; }
+}
+const viewerReady = initViewer();
+function rootUrl(ref){ const st = viewer.plugin.state.data; let c = st.cells.get(ref), guard = 0; while (c && guard++ < 40) { if (c.transform.transformer.id === 'ms-plugin.download') return c.transform.params.url || ''; const p = c.transform.parent; if (p === c.transform.ref) break; c = st.cells.get(p); } return ''; }
+const isMain = ref => /\/model\.(cif|pdb)$/.test(rootUrl(ref));
 async function applyColors(){
   if (!viewer || !S.loaded) return;
-  const pl = viewer.plugin, th = colorTheme(), b = pl.build(); let n = 0;
+  const pl = viewer.plugin, main = colorTheme(false), stick = colorTheme(true), b = pl.build(); let n = 0;
   pl.state.data.cells.forEach((c, ref) => {
-    if (c.transform.transformer.id === 'ms-plugin.structure-representation-3d' && c.transform.params?.type?.name !== 'mvs-custom-label') { b.to(ref).update({ ...c.transform.params, colorTheme: th }); n++; }
+    if (c.transform.transformer.id !== 'ms-plugin.structure-representation-3d') return;
+    const t = c.transform.params?.type?.name; if (t === 'mvs-custom-label' || !isMain(ref)) return;
+    b.to(ref).update({ ...c.transform.params, colorTheme: t === 'ball-and-stick' ? stick : main }); n++;
   });
   if (n) await b.commit();
 }
+async function styleLabels(){
+  if (!viewer || !S.loaded) return;
+  const pl = viewer.plugin, b = pl.build(), dark = bgIsDark(); let n = 0;
+  pl.state.data.cells.forEach((c, ref) => {
+    const p = c.transform.params; if (c.transform.transformer.id !== 'ms-plugin.structure-representation-3d' || p?.type?.name !== 'mvs-custom-label') return;
+    b.to(ref).update({ ...p, type: { name: 'mvs-custom-label', params: { ...p.type.params, sizeFactor: 0.75, borderWidth: 0, background: true, backgroundColor: dark ? 0x26262b : 0xffffff, backgroundOpacity: 0.85, backgroundMargin: 0.3, offsetZ: 6 } }, colorTheme: { name: 'uniform', params: { value: dark ? 0xf2f2f5 : 0x141416 } } }); n++;
+  });
+  if (n) await b.commit().catch(() => {});
+}
+let spinning = false;
 function applyLight(){
+  $('#stage').style.background = bgColor();
   const c = viewer?.plugin?.canvas3d; if (!c) return;
   const occ = { name: 'on', params: { samples: 32, multiScale: { name: 'on', params: { levels: [{ radius: 2, bias: 1 }, { radius: 5, bias: 1 }, { radius: 8, bias: 1 }, { radius: 11, bias: 1 }], nearThreshold: 10, farThreshold: 1500 } }, radius: 5, bias: 1, blurKernelSize: 11, blurDepthBias: 0.5, resolutionScale: 1, color: 0x000000, transparentThreshold: 0.4 } };
-  const off = { name: 'off', params: {} }, bg = hexInt(S.bg), light = i => [{ inclination: 150, azimuth: 320, color: 0xffffff, intensity: i }];
-  const base = { camera: { helper: { axes: off } } };
+  const off = { name: 'off', params: {} }, bg = hexInt(bgColor()), light = i => [{ inclination: 150, azimuth: 320, color: 0xffffff, intensity: i }];
+  const base = { camera: { helper: { axes: off } }, cameraFog: SET.fog ? { name: 'on', params: { intensity: 60 } } : { name: 'on', params: { intensity: 15 } }, trackball: { animate: spinning ? { name: 'spin', params: { speed: 0.08, axis: [0, -1, 0] } } : off } };
   try {
-    if (S.light === 'soft') c.setProps({ ...base, illumination: { enabled: false }, renderer: { backgroundColor: bg, ambientIntensity: 0.5, light: light(0.55) }, postprocessing: { occlusion: occ, outline: off, shadow: off } });
-    else if (S.light === 'flat') c.setProps({ ...base, illumination: { enabled: false }, renderer: { backgroundColor: bg, ambientIntensity: 0.85, light: light(0.25) }, postprocessing: { occlusion: { name: 'on', params: { ...occ.params, multiScale: off } }, outline: { name: 'on', params: { scale: 1, threshold: 0.33, color: 0x1a1a1a, includeTransparent: true } }, shadow: off } });
+    if (SET.light === 'soft') c.setProps({ ...base, illumination: { enabled: false }, renderer: { backgroundColor: bg, ambientIntensity: 0.5, light: light(0.55) }, postprocessing: { occlusion: occ, outline: off, shadow: off } });
+    else if (SET.light === 'flat') c.setProps({ ...base, illumination: { enabled: false }, renderer: { backgroundColor: bg, ambientIntensity: 0.85, light: light(0.25) }, postprocessing: { occlusion: { name: 'on', params: { ...occ.params, multiScale: off } }, outline: { name: 'on', params: { scale: 1, threshold: 0.33, color: bgIsDark() ? 0xdddddd : 0x1a1a1a, includeTransparent: true } }, shadow: off } });
     else c.setProps({ ...base, illumination: { enabled: true }, renderer: { backgroundColor: bg, ambientIntensity: 0.4, light: light(0.6) }, postprocessing: { occlusion: occ, outline: off, shadow: off } });
   } catch (e) { console.warn('lighting', e); }
-  $('#stage').style.background = S.bg;
 }
+function splitRanges(c){
+  const good = [], bad = [];
+  for (const r of c.res) { const isBad = isFinite(r.p) && r.p < SET.lowThr, arr = isBad ? bad : good, l = arr[arr.length - 1]; if (l && l.last === r.i - 1) { l.e = r.n; l.last = r.i; } else arr.push({ b: r.n, e: r.n, last: r.i }); }
+  return { good, bad };
+}
+const mvsSel = (ch, rs) => rs.map(r => ({ auth_asym_id: ch, beg_auth_seq_id: r.b, end_auth_seq_id: r.e }));
+function stickSelectors(){
+  const out = [];
+  if (SET.sticks) for (const h of S.hl) if (hlValid(h)) for (const r of hlRanges(h)) out.push({ auth_asym_id: r.ch, beg_auth_seq_id: r.b, end_auth_seq_id: r.e });
+  if (SET.ifaceSticks) for (const g of S.iface) for (const [c, set] of [[g.a, g.resA], [g.b, g.resB]]) if (c.poly) for (const r of toRanges(c, set)) out.push({ auth_asym_id: r.ch, beg_auth_seq_id: r.b, end_auth_seq_id: r.e });
+  return out;
+}
+const OVL = ['#9a9aa6', '#b6a6e8', '#9fc7b5', '#d9b38c', '#a9c1dc'];
+function colMajor(R){ return [R[0][0], R[1][0], R[2][0], R[0][1], R[1][1], R[2][1], R[0][2], R[1][2], R[2][2]]; }
 async function loadStructure(keepCamera){
   await viewerReady;
   if (!viewer) { status(''); return; }
@@ -717,79 +1087,443 @@ async function loadStructure(keepCamera){
   const m = S.m, ext = m.format === 'pdb' ? 'pdb' : 'cif';
   const b = molstar.PluginExtensions.mvs.createBuilder();
   const s = b.download({ url: 'model.' + ext }).parse({ format: m.format }).modelStructure();
-  const poly = S.chains.filter(c => c.poly && c.visible).map(c => ({ auth_asym_id: c.id }));
-  if (poly.length) {
-    const comp = s.component({ selector: poly });
-    if (S.rep === 'surface') comp.representation({ type: 'surface' });
-    else if (S.rep === 'cartoon') comp.representation({ type: 'cartoon' });
-    else if (S.rep === 'spheres') comp.representation({ type: 'spacefill' });
-    else { comp.representation({ type: 'cartoon' }); comp.representation({ type: 'surface' }).opacity({ opacity: 0.32 }); }
+  const low = S.hasPlddt && SET.lowMode !== 'show';
+  const reps = (comp, faded) => {
+    const add = type => { const r = comp.representation({ type }); if (faded) r.opacity({ opacity: 0.2 }); return r; };
+    if (SET.rep === 'surface') add('surface'); else if (SET.rep === 'cartoon') add('cartoon'); else if (SET.rep === 'spheres') add('spacefill');
+    else { add('cartoon'); comp.representation({ type: 'surface' }).opacity({ opacity: faded ? 0.1 : 0.3 }); }
+  };
+  for (const c of S.chains.filter(c => c.poly)) {
+    const { good, bad } = low ? splitRanges(c) : { good: null, bad: [] };
+    const sel = low ? mvsSel(c.id, good) : { auth_asym_id: c.id };
+    if (!low || good.length) { const comp = s.component({ selector: sel }); reps(comp, false); if (SET.chainLabels && c.visible) comp.label({ text: c.name || c.id }); }
+    if (low && SET.lowMode === 'fade' && bad.length) reps(s.component({ selector: mvsSel(c.id, bad) }), true);
   }
-  const ligs = S.chains.filter(c => !c.poly && c.visible).map(c => ({ auth_asym_id: c.id }));
-  if (S.lig && ligs.length) s.component({ selector: ligs }).representation({ type: 'ball_and_stick' });
-  b.canvas({ background_color: S.bg });
-  const z = zipStore([['index.mvsj', JSON.stringify(b.getState())], ['model.' + ext, m.text]]);
+  if (SET.lig) for (const c of S.chains.filter(c => !c.poly)) s.component({ selector: { auth_asym_id: c.id } }).representation({ type: 'ball_and_stick' });
+  const st = stickSelectors(); if (st.length) s.component({ selector: st }).representation({ type: 'ball_and_stick' });
+  if (SET.hlLabels) for (const h of S.hl) if (hlValid(h)) s.component({ selector: hlRanges(h).map(r => ({ auth_asym_id: r.ch, beg_auth_seq_id: r.b, end_auth_seq_id: r.e })) }).label({ text: hlText(h) });
+  const files = [['model.' + ext, m.text]];
+  if (S.overlay && S.cmp) S.cmp.items.forEach((it, k) => {
+    if (it.idx === S.cur || !it.R) return;
+    const e2 = it.format === 'pdb' ? 'pdb' : 'cif', nm = 'ovl' + k + '.' + e2; files.push([nm, it.text]);
+    b.download({ url: nm }).parse({ format: it.format }).modelStructure().transform({ rotation: colMajor(it.R), translation: it.t }).component({ selector: 'polymer' }).representation({ type: 'cartoon' }).color({ color: OVL[k % OVL.length] });
+  });
+  b.canvas({ background_color: bgColor() });
+  const z = zipStore([['index.mvsj', JSON.stringify(b.getState())], ...files]);
   await viewer.loadMvsData(z, 'mvsx', { keepCamera: !!keepCamera });
-  S.loaded = true; applyLight(); await applyColors();
-  setSeq($('#seqOn').checked);
+  S.loaded = true; S.meas = []; renderMeas();
+  applyLight(); await applyColors(); await styleLabels(); applyVisibility(); setSeq(SET.seq);
   $('#empty').classList.add('hidden'); status('');
 }
-function setSeq(on){ try { viewer?.plugin?.layout?.setProps({ showControls: true, regionState: { ...viewer.plugin.layout.state.regionState, left: 'hidden', right: 'hidden', bottom: 'hidden', top: on ? 'full' : 'hidden' } }); } catch (e) { console.warn(e); } }
-
-/* ---------- look controls ---------- */
-function setSeg(id, v){ for (const b of document.querySelectorAll(id + ' button')) b.setAttribute('aria-pressed', b.dataset.v === v); }
-function seg(id, key, after){
-  $(id).onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S[key] = b.dataset.v; setSeg(id, b.dataset.v); after(); };
+function setSubtreeHidden(ref, hide){
+  const st = viewer.plugin.state.data;
+  const walk = r => { const cell = st.cells.get(r); if (cell && !!cell.state.isHidden !== hide) st.updateCellState(r, { isHidden: hide }); const ch = st.tree.children.get(r); if (ch) ch.forEach(walk); };
+  walk(ref);
 }
-seg('#segRep', 'rep', () => S.m && enqueue(() => loadStructure(true)));
-seg('#segColor', 'colorBy', () => enqueue(applyColors));
-seg('#segLight', 'light', () => { applyLight(); $('#lightHint').textContent = S.light === 'studio' ? 'Studio uses realistic light bouncing. If the view feels slow, switch back to Soft shadows.' : S.light === 'flat' ? 'Outlined gives a flat, illustration-like look with dark edges.' : 'Soft shadows give the ChimeraX-style look. Studio is the most realistic but needs a stronger graphics card.'; });
-$('#bgCol').oninput = e => { S.bg = e.target.value; applyLight(); };
-$('#ligOn').onchange = e => { S.lig = e.target.checked; if (S.m) enqueue(() => loadStructure(true)); };
-$('#seqOn').onchange = e => setSeq(e.target.checked);
+function applyVisibility(){
+  if (!viewer || !S.loaded) return;
+  const hidden = new Set(S.chains.filter(c => !c.visible).map(c => c.id)), st = viewer.plugin.state.data;
+  st.cells.forEach((c, ref) => {
+    if (c.transform.transformer.id !== 'ms-plugin.structure-component' || !isMain(ref)) return;
+    const ids = [...JSON.stringify(c.transform.params).matchAll(/auth_asym_id"\}+,"([^"]*)"/g)].map(x => x[1]);
+    if (ids.length) setSubtreeHidden(ref, ids.every(id => hidden.has(id)));
+  });
+}
+function setSeq(on){ try { viewer?.plugin?.layout?.setProps({ showControls: true, regionState: { ...viewer.plugin.layout.state.regionState, left: 'hidden', right: 'hidden', bottom: 'hidden', top: on ? 'full' : 'hidden' } }); } catch (e) { console.warn(e); } }
 $('#resetView').onclick = () => { try { viewer?.plugin?.managers?.camera?.reset(); } catch {} };
+$('#spinBtn').onclick = () => { spinning = !spinning; $('#spinBtn').setAttribute('aria-pressed', spinning); $('#spinBtn').textContent = spinning ? 'Stop spin' : 'Spin'; applyLight(); };
 
-/* ---------- export ---------- */
+/* ================= measuring ================= */
+let measuring = false, pick1 = null;
+const focusDefaults = {};
+function setClickFocus(enabled){
+  try {
+    const st = viewer.plugin.state.behaviors, b = st.build(), E = { triggers: [], action: '', description: '' }; let n = 0;
+    st.cells.forEach((c, ref) => {
+      const id = c.transform.transformer.id, p = c.transform.params; if (!/camera-focus-loci|representation-focus-loci/.test(id) || !p?.bindings) return;
+      if (!focusDefaults[id]) focusDefaults[id] = p.bindings;
+      b.to(ref).update({ ...p, bindings: enabled ? focusDefaults[id] : Object.fromEntries(Object.keys(p.bindings).map(k => [k, E])) }); n++;
+    });
+    if (n) b.commit().catch(() => {});
+  } catch (e) { console.warn(e); }
+}
+function setMeasure(on){
+  measuring = on; pick1 = null; if (viewer) setClickFocus(!on);
+  for (const id of ['#measBtn', '#measBtn2']) $(id).setAttribute('aria-pressed', on);
+  $('#measBtn').textContent = on ? 'Stop measuring' : 'Start measuring';
+  try { viewer?.plugin?.managers?.interactivity?.setProps({ granularity: on ? 'element' : 'residue' }); } catch {}
+  $('#measHint').textContent = on ? 'Click the first atom in the 3D view.' : 'Turn on, then click two atoms in the 3D view. Cartoon or Both style makes atoms easier to pick.';
+  if (on) $('details[data-k=measure]').open = true;
+}
+function atomInfo(loci){
+  const L = molstar.lib.structure, loc = L.StructureElement.Loci.getFirstLocation(loci); if (!loc) return null;
+  const P = L.StructureProperties, ch = P.chain.auth_asym_id(loc);
+  return { label: `${chainName(ch)} ${P.atom.label_comp_id(loc)}${P.residue.auth_seq_id(loc)} ${P.atom.label_atom_id(loc)}`, pos: [P.atom.x(loc), P.atom.y(loc), P.atom.z(loc)] };
+}
+function onPick(e){
+  if (!measuring) return; const loci = e?.current?.loci; if (!loci || loci.kind !== 'element-loci') return;
+  let info; try { info = atomInfo(loci); } catch { info = null; } if (!info) return;
+  if (!pick1) { pick1 = { loci, info }; $('#measHint').textContent = 'First atom: ' + info.label + '. Now click the second atom.'; return; }
+  const a = pick1, d = Math.hypot(a.info.pos[0] - info.pos[0], a.info.pos[1] - info.pos[1], a.info.pos[2] - info.pos[2]); pick1 = null;
+  try { viewer.plugin.managers.structure.measurement.addDistance(a.loci, loci); } catch (err) { console.warn(err); }
+  S.meas.push({ a: a.info.label, b: info.label, d }); renderMeas();
+  $('#measHint').textContent = 'Measured ' + d.toFixed(2) + ' Å. Click another atom to start a new measurement.';
+}
+function renderMeas(){ $('#measTable').innerHTML = S.meas.map(m => `<tr><td>${esc(m.a)} ↔ ${esc(m.b)}</td><td class="num">${m.d.toFixed(2)} Å</td></tr>`).join(''); }
+$('#measBtn').onclick = $('#measBtn2').onclick = () => setMeasure(!measuring);
+$('#measClear').onclick = async () => {
+  S.meas = []; renderMeas();
+  try { const pl = viewer.plugin, b = pl.build(); for (const c of pl.managers.structure.measurement.state.distances) b.delete(c.transform.ref); await b.commit(); } catch {}
+};
+
+/* ================= pLDDT and PAE plots (drag to highlight) ================= */
+function tokensToRanges(i0, i1){
+  const out = [], m = S.m;
+  for (let i = i0; i <= i1; i++) { const ch = m.tokCh[i], c = S.chains.find(x => x.id === ch); if (!c?.poly) continue; const n = m.tokRes[i], l = out[out.length - 1]; if (l && l.ch === ch && (n === l.e || n === l.e + 1)) l.e = n; else out.push({ ch, b: n, e: n }); }
+  return out;
+}
+function paeColor(v){
+  const stops = [[0,[13,94,48]],[10,[90,169,107]],[20,[205,232,201]],[30,[255,255,255]]];
+  v = Math.max(0, Math.min(30, v)); let k = 0; while (k < stops.length - 2 && v > stops[k + 1][0]) k++;
+  const [a, ca] = stops[k], [b, cb] = stops[k + 1], t = (v - a) / (b - a);
+  return [0,1,2].map(i => Math.round(ca[i] + (cb[i] - ca[i]) * t));
+}
+let paeImg = null, paeGeom = null, paeDrag = null;
+function paeBitmap(){
+  const { n, a } = S.m.pae;
+  if (!paeImg || paeImg.src !== a) {
+    const off = document.createElement('canvas'); off.width = n; off.height = n; const cx = off.getContext('2d'), im = cx.createImageData(n, n);
+    for (let i = 0; i < n * n; i++) { const c = paeColor(a[i]); im.data[i * 4] = c[0]; im.data[i * 4 + 1] = c[1]; im.data[i * 4 + 2] = c[2]; im.data[i * 4 + 3] = 255; }
+    cx.putImageData(im, 0, 0); paeImg = { src: a, cv: off };
+  }
+  return paeImg.cv;
+}
+function chainBlocks(){ const tc = S.m.tokCh, out = []; let s = 0; for (let i = 1; i <= tc.length; i++) if (i === tc.length || tc[i] !== tc[s]) { out.push({ ch: tc[s], s, e: i }); s = i; } return out; }
+function drawPaeOn(g, M, P, labels){
+  const n = S.m.pae.n, cols = Object.fromEntries(S.chains.map(c => [c.id, c.color]));
+  g.imageSmoothingEnabled = n > P; g.drawImage(paeBitmap(), M, M, P, P);
+  const bar = labels ? 28 : Math.max(6, M - 6);
+  for (const blk of chainBlocks()) {
+    const x0 = M + blk.s / n * P, x1 = M + blk.e / n * P;
+    g.fillStyle = cols[blk.ch] || '#999'; g.fillRect(x0, M - bar - 2, x1 - x0, bar); g.fillRect(M - bar - 2, x0, bar, x1 - x0);
+    if (labels && x1 - x0 > 30) { g.fillStyle = '#141416'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(chainName(blk.ch), (x0 + x1) / 2, M - bar / 2 - 2); }
+    if (blk.e < n) { g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x1, M); g.lineTo(x1, M + P); g.moveTo(M, x1); g.lineTo(M + P, x1); g.stroke(); }
+  }
+}
+function drawPae(){
+  const has = !!S.m?.pae; $('#paeWrap').classList.toggle('hidden', !has); $('#noPae').classList.toggle('hidden', has || !S.m); $('#savePae').disabled = !has;
+  if (!has) return;
+  const cv = $('#pae'), W = cv.clientWidth, dpr = devicePixelRatio || 1; if (!W) return;
+  cv.width = W * dpr; cv.height = W * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, W);
+  const M = 14, P = W - M - 2; paeGeom = { M, P, n: S.m.pae.n };
+  drawPaeOn(g, M, P, false);
+  if (paeDrag?.x1 != null) { const r = paeDrag; g.strokeStyle = '#5B47EE'; g.lineWidth = 2; g.fillStyle = 'rgba(91,71,238,.15)'; g.fillRect(Math.min(r.x0, r.x1), Math.min(r.y0, r.y1), Math.abs(r.x1 - r.x0), Math.abs(r.y1 - r.y0)); g.strokeRect(Math.min(r.x0, r.x1), Math.min(r.y0, r.y1), Math.abs(r.x1 - r.x0), Math.abs(r.y1 - r.y0)); }
+}
+const paeIdx = (x, y) => { const { M, P, n } = paeGeom; return [Math.floor((y - M) / P * n), Math.floor((x - M) / P * n)]; };
+const pcv = $('#pae');
+pcv.addEventListener('pointerdown', e => { if (!paeGeom) return; const r = pcv.getBoundingClientRect(); paeDrag = { x0: e.clientX - r.left, y0: e.clientY - r.top }; pcv.setPointerCapture(e.pointerId); });
+pcv.addEventListener('pointermove', e => {
+  if (!paeGeom || !S.m?.pae) return; const r = pcv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (paeDrag) { paeDrag.x1 = x; paeDrag.y1 = y; drawPae(); }
+  const [i, j] = paeIdx(x, y), n = paeGeom.n;
+  if (i < 0 || j < 0 || i >= n || j >= n) { $('#paeRead').textContent = 'Hover to read values; drag a box to highlight those residues in 3D.'; return; }
+  $('#paeRead').textContent = `Aligned ${chainName(S.m.tokCh[i])} ${S.m.tokRes[i]}, scored ${chainName(S.m.tokCh[j])} ${S.m.tokRes[j]}: ${fmt(S.m.pae.a[i * n + j], 1)} Å`;
+});
+pcv.addEventListener('pointerup', () => {
+  const d = paeDrag; paeDrag = null; if (!d || d.x1 == null || Math.hypot(d.x1 - d.x0, d.y1 - d.y0) < 4) { drawPae(); return; }
+  const n = paeGeom.n, cl = v => Math.max(0, Math.min(n - 1, v));
+  let [i0, j0] = paeIdx(d.x0, d.y0), [i1, j1] = paeIdx(d.x1, d.y1); [i0, i1] = [cl(Math.min(i0, i1)), cl(Math.max(i0, i1))]; [j0, j1] = [cl(Math.min(j0, j1)), cl(Math.max(j0, j1))];
+  pushHist(); S.hl = S.hl.filter(h => h.tag !== 'pae-a' && h.tag !== 'pae-s');
+  const ra = tokensToRanges(i0, i1), rs = tokensToRanges(j0, j1);
+  if (ra.length) S.hl.push({ ranges: ra, color: '#ffd60a', label: 'PAE aligned residues', tag: 'pae-a' });
+  if (rs.length) S.hl.push({ ranges: rs, color: '#ff4fd8', label: 'PAE scored residues', tag: 'pae-s' });
+  renderHl(); hlChanged(); drawPae();
+});
+let lGeom = null, lDrag = null;
+function lplotItems(){ const items = []; for (const c of S.chains) if (c.poly) c.res.forEach(r => items.push({ c, r })); return items; }
+function drawPlddtOn(g, W, H, big){
+  const items = lplotItems(), n = items.length; if (!n) return null;
+  const L = big ? 70 : 28, R = 8, T = big ? 64 : 8, B = big ? 50 : 18, w = W - L - R, h = H - T - B;
+  const y = v => T + h * (1 - v / 100), x = i => L + (i + 0.5) / n * w;
+  const ink = big ? '#141416' : cssVar('--ink'), mute = big ? '#5d5d66' : cssVar('--mute');
+  for (const [lo, hi, col] of [[90,100,'#0053D6'],[70,90,'#65CBF3'],[50,70,'#FFDB13'],[0,50,'#FF7D45']]) { g.fillStyle = col; g.globalAlpha = 0.13; g.fillRect(L, y(hi), w, y(lo) - y(hi)); }
+  g.globalAlpha = 1; g.font = `${big ? 22 : 11}px "Hanken Grotesk", Arial, sans-serif`; g.fillStyle = mute; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (const v of [0, 50, 70, 90]) g.fillText(String(v), L - 6, y(v));
+  let s = 0; g.lineWidth = big ? 3 : 1.5;
+  for (let i = 1; i <= n; i++) if (i === n || items[i].c !== items[s].c) {
+    const c = items[s].c; g.strokeStyle = c.color; g.beginPath(); let started = false;
+    for (let k = s; k < i; k++) { const p = items[k].r.p; if (!isFinite(p)) { started = false; continue; } if (!started) { g.moveTo(x(k), y(p)); started = true; } else g.lineTo(x(k), y(p)); }
+    g.stroke();
+    if (i < n) { g.strokeStyle = mute; g.lineWidth = 1; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(L + i / n * w, T); g.lineTo(L + i / n * w, T + h); g.stroke(); g.setLineDash([]); g.lineWidth = big ? 3 : 1.5; }
+    g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'top'; if ((i - s) / n * w > 24) g.fillText(big ? chainName(c.id) : c.id, L + (s + i) / 2 / n * w, T + h + 4);
+    s = i;
+  }
+  return { L, w, n, items, T, h };
+}
+function drawPlddt(){
+  const has = !!S.m && S.hasPlddt; $('#plddtWrap').classList.toggle('hidden', !has); $('#savePl').disabled = !has; if (!has) return;
+  const cv = $('#lplot'), W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1; if (!W) return;
+  cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  lGeom = drawPlddtOn(g, W, H, false);
+  if (lDrag?.x1 != null && lGeom) { g.fillStyle = 'rgba(91,71,238,.18)'; g.fillRect(Math.min(lDrag.x0, lDrag.x1), lGeom.T, Math.abs(lDrag.x1 - lDrag.x0), lGeom.h); }
+}
+const lIdx = x => lGeom ? Math.max(0, Math.min(lGeom.n - 1, Math.floor((x - lGeom.L) / lGeom.w * lGeom.n))) : -1;
+const lcv = $('#lplot');
+lcv.addEventListener('pointerdown', e => { const r = lcv.getBoundingClientRect(); lDrag = { x0: e.clientX - r.left }; lcv.setPointerCapture(e.pointerId); });
+lcv.addEventListener('pointermove', e => {
+  if (!lGeom) return; const r = lcv.getBoundingClientRect(), x = e.clientX - r.left;
+  if (lDrag) { lDrag.x1 = x; drawPlddt(); }
+  const it = lGeom.items[lIdx(x)]; if (it) $('#lRead').textContent = `${it.c.name} ${it.r.name}${it.r.n}: pLDDT ${fmt(it.r.p, 1)}`;
+});
+lcv.addEventListener('pointerup', () => {
+  const d = lDrag; lDrag = null; if (!d || d.x1 == null || Math.abs(d.x1 - d.x0) < 4) { drawPlddt(); return; }
+  const a = lIdx(Math.min(d.x0, d.x1)), b = lIdx(Math.max(d.x0, d.x1)), rs = [];
+  for (let k = a; k <= b; k++) { const { c, r } = lGeom.items[k], l = rs[rs.length - 1]; if (l && l.ch === c.id && r.n === l.e + 1) l.e = r.n; else rs.push({ ch: c.id, b: r.n, e: r.n }); }
+  addHighlight({ ranges: rs, color: '#ffd60a', label: 'pLDDT selection' }, 'plddt-sel'); drawPlddt();
+});
+const plotsRO = new ResizeObserver(() => { drawPae(); drawPlddt(); }); plotsRO.observe(pcv); plotsRO.observe(lcv);
+function renderLegend(){
+  const by = SET.colorBy;
+  if (by === 'chain') { $('#legend').innerHTML = S.chains.map(c => `<span><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</span>`).join(''); return; }
+  const sc = SCHEMES[by], bins = sc.rev ? [...sc.bins].reverse() : sc.bins;
+  $('#legend').innerHTML = by === 'rainbow' ? `<span style="grid-column:1/-1"><span style="display:inline-block;width:120px;height:9px;border-radius:3px;vertical-align:middle;background:linear-gradient(90deg,${sc.bins.map(b => b.c).join(',')})"></span> N-terminus → C-terminus</span>` : bins.map(b => `<span><span class="dot" style="background:${b.c}"></span>${esc(b.l)}</span>`).join('');
+}
+
+/* ================= superposition (Horn quaternion method) ================= */
+function jacobi4(A){
+  const a = A.map(r => r.slice()), v = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]];
+  for (let sweep = 0; sweep < 60; sweep++) {
+    let off = 0; for (let p = 0; p < 4; p++) for (let q = p + 1; q < 4; q++) off += a[p][q] * a[p][q]; if (off < 1e-14) break;
+    for (let p = 0; p < 4; p++) for (let q = p + 1; q < 4; q++) {
+      if (Math.abs(a[p][q]) < 1e-18) continue;
+      const th = (a[q][q] - a[p][p]) / (2 * a[p][q]), t = (th >= 0 ? 1 : -1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < 4; k++) { const kp = a[k][p], kq = a[k][q]; a[k][p] = c * kp - s * kq; a[k][q] = s * kp + c * kq; }
+      for (let k = 0; k < 4; k++) { const pk = a[p][k], qk = a[q][k]; a[p][k] = c * pk - s * qk; a[q][k] = s * pk + c * qk; }
+      for (let k = 0; k < 4; k++) { const kp = v[k][p], kq = v[k][q]; v[k][p] = c * kp - s * kq; v[k][q] = s * kp + c * kq; }
+    }
+  }
+  let best = 0; for (let i = 1; i < 4; i++) if (a[i][i] > a[best][best]) best = i;
+  return [v[0][best], v[1][best], v[2][best], v[3][best]];
+}
+function superpose(P, Q){
+  const n = P.length, pc = [0,0,0], qc = [0,0,0];
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { pc[k] += P[i][k] / n; qc[k] += Q[i][k] / n; }
+  const Sm = [[0,0,0],[0,0,0],[0,0,0]];
+  for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) Sm[a][b] += (P[i][a] - pc[a]) * (Q[i][b] - qc[b]);
+  const [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = Sm;
+  const N = [[xx + yy + zz, yz - zy, zx - xz, xy - yx], [yz - zy, xx - yy - zz, xy + yx, zx + xz], [zx - xz, xy + yx, -xx + yy - zz, yz + zy], [xy - yx, zx + xz, yz + zy, -xx - yy + zz]];
+  const [w, x, y, z] = jacobi4(N);
+  const R = [[w*w + x*x - y*y - z*z, 2*(x*y - w*z), 2*(x*z + w*y)], [2*(x*y + w*z), w*w - x*x + y*y - z*z, 2*(y*z - w*x)], [2*(x*z - w*y), 2*(y*z + w*x), w*w - x*x - y*y + z*z]];
+  const t = [0,1,2].map(i => qc[i] - (R[i][0] * pc[0] + R[i][1] * pc[1] + R[i][2] * pc[2]));
+  const ap = p => [0,1,2].map(i => R[i][0] * p[0] + R[i][1] * p[1] + R[i][2] * p[2] + t[i]);
+  let ss = 0; const moved = P.map(ap); for (let i = 0; i < n; i++) ss += (moved[i][0] - Q[i][0]) ** 2 + (moved[i][1] - Q[i][1]) ** 2 + (moved[i][2] - Q[i][2]) ** 2;
+  return { R, t, rmsd: Math.sqrt(ss / n), moved };
+}
+function renderModels(){
+  const show = S.models.length > 1; $('#modelsSec').classList.toggle('hidden', !show); $('#batchPng').classList.toggle('hidden', !show); if (!show) return;
+  $('#modelsCount').textContent = S.models.length + ' models';
+  const rm = new Map((S.cmp?.items || []).map(it => [it.idx, it.rmsd]));
+  $('#modelTable').innerHTML = '<tr><th>Model</th><th class="num">Rank</th><th class="num">ipTM</th><th class="num">pTM</th><th class="num">RMSD</th></tr>' + S.models.map((m, i) => {
+    const s = m.summary || m.parsed?.scores || {}, sc = m.parsed?.scores || {};
+    return `<tr${i === S.cur ? ' style="font-weight:700"' : ''}><td>${i === S.cur ? '▸ ' : ''}${esc(m.name.replace(/\.(cif|mmcif|pdb|ent)$/i, '').slice(-34))}</td><td class="num">${fmt(s.ranking_score ?? sc.rank)}</td><td class="num">${fmt(s.iptm ?? sc.iptm)}</td><td class="num">${fmt(s.ptm ?? sc.ptm)}</td><td class="num">${i === S.cur ? 'shown' : rm.has(i) ? fmt(rm.get(i), 2) + ' Å' : '—'}</td></tr>`;
+  }).join('');
+}
+$('#cmpBtn').onclick = () => enqueue(compareModels);
+async function compareModels(){
+  const msg = $('#cmpMsg'); setMsg(msg, 'Reading all models…');
+  const ref = new Map(); for (const c of S.chains) if (c.poly) for (const r of c.res) if (r.ca) ref.set(c.id + '|' + r.n, r.ca);
+  const items = [], devs = new Map();
+  for (let i = 0; i < S.models.length; i++) {
+    const m = await loadParsed(i);
+    if (i === S.cur) { items.push({ idx: i, rmsd: 0, text: m.text, format: m.format }); continue; }
+    const P = [], Q = [], keys = [];
+    for (const c of m.parsed.chains) if (c.poly) for (const r of c.res) { const k = c.id + '|' + r.n; if (r.ca && ref.has(k)) { P.push(r.ca); Q.push(ref.get(k)); keys.push(k); } }
+    if (P.length < 3) { items.push({ idx: i, rmsd: NaN, text: m.text, format: m.format }); continue; }
+    const sp = superpose(P, Q);
+    sp.moved.forEach((p, k) => { const q = Q[k], d = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); const a = devs.get(keys[k]) || []; a.push(d); devs.set(keys[k], a); });
+    items.push({ idx: i, rmsd: sp.rmsd, R: sp.R, t: sp.t, text: m.text, format: m.format });
+    setMsg(msg, 'Superposed ' + (i + 1) + ' of ' + S.models.length + '…');
+  }
+  const spread = new Map(); for (const [k, a] of devs) spread.set(k, a.reduce((x, y) => x + y, 0) / a.length);
+  S.cmp = { items, spread };
+  const rs = items.filter(it => it.idx !== S.cur && isFinite(it.rmsd)).map(it => it.rmsd);
+  setMsg(msg, rs.length ? `Done. RMSD to the shown model: ${fmt(Math.min(...rs))}–${fmt(Math.max(...rs))} Å. Colour by “Model agreement” is now in Look.` : 'Could not match residues between models.');
+  renderModels(); renderColorSel();
+  if (S.overlay) await loadStructure(true);
+}
+$('#ovlOn').onchange = e => { S.overlay = e.target.checked; if (S.overlay && SET.rep === 'surface') setMsg($('#cmpMsg'), 'Tip: the overlaid models are drawn as cartoons, so switch Style to Cartoon to see them clearly.'); enqueue(async () => { if (S.overlay && !S.cmp) await compareModels(); await loadStructure(true); }); };
+
+/* ================= undo / reset ================= */
+const hist = []; let lastPush = 0;
+function snap(){ const look = {}; for (const k of LOOK_KEYS) look[k] = SET[k]; return JSON.stringify({ chains: S.chains.map(c => ({ name: c.name, color: c.color, visible: c.visible })), hl: S.hl, look }); }
+function pushHist(){ if (!S.m) return; const now = Date.now(); if (now - lastPush < 700) return; lastPush = now; const s = snap(); if (hist[hist.length - 1] !== s) hist.push(s); if (hist.length > 80) hist.shift(); updUndo(); }
+function updUndo(){ $('#undoBtn').disabled = !hist.length; $('#resetBtn').disabled = !S.m; }
+async function restore(s){
+  const o = JSON.parse(s);
+  o.chains.forEach((x, i) => { const c = S.chains[i]; if (c) { c.name = x.name; c.color = x.color; c.visible = x.visible; store.set('fv-chain:' + hash(c.seq), { name: c.name, color: c.color }); } });
+  S.hl = o.hl; Object.assign(SET, o.look); saveSet();
+  renderAll(); await loadStructure(true);
+}
+$('#undoBtn').onclick = () => { const s = hist.pop(); lastPush = 0; updUndo(); if (s) enqueue(() => restore(s)); };
+$('#resetBtn').onclick = () => { if (!S.initial) return; hist.push(snap()); updUndo(); enqueue(() => restore(S.initial)); };
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) { e.preventDefault(); $('#undoBtn').click(); } });
+
+/* ================= AlphaFold Server helpers ================= */
+function afJob(){
+  const groups = new Map(), skipped = [];
+  for (const c of S.chains) {
+    let key, entry;
+    if (c.poly) { key = c.type + '|' + c.seq; entry = c.type === 'protein' ? { proteinChain: { sequence: c.seq, count: 0 } } : c.type === 'DNA' ? { dnaSequence: { sequence: c.seq, count: 0 } } : { rnaSequence: { sequence: c.seq, count: 0 } }; }
+    else { const nm = (c.res[0]?.name || '').toUpperCase(); if (c.type === 'ion' && AF_IONS.includes(nm)) { key = 'ion|' + nm; entry = { ion: { ion: nm, count: 0 } }; } else if (AF_LIGANDS.includes(nm)) { key = 'lig|' + nm; entry = { ligand: { ligand: 'CCD_' + nm, count: 0 } }; } else { skipped.push(nm); continue; } }
+    if (!groups.has(key)) groups.set(key, entry); const g = groups.get(key); Object.values(g)[0].count++;
+  }
+  return { job: [{ name: tidyName(S.m.title).slice(0, 60), modelSeeds: [], sequences: [...groups.values()], dialect: 'alphafoldserver', version: 1 }], skipped };
+}
+const fasta = () => S.chains.filter(c => c.poly).map(c => `>${c.id}|${c.name}\n${c.seq.match(/.{1,60}/g).join('\n')}`).join('\n');
+async function saveJob(msgEl){ const { job, skipped } = afJob(); await saveFile(new Blob([JSON.stringify(job, null, 2)], { type: 'application/json' }), tidyName(S.m.title) + '_job_request.json', msgEl); if (skipped.length) setMsg(msgEl, 'Saved. Left out (not offered by AlphaFold Server): ' + [...new Set(skipped)].join(', ') + '.'); }
+$('#afJob1').onclick = () => saveJob($('#fetchMsg'));
+$('#afJob2').onclick = () => saveJob($('#afMsg'));
+const copyText = async (t, el, ok) => { try { await navigator.clipboard.writeText(t); setMsg(el, ok); } catch { setMsg(el, 'Copying is not allowed here.', true); } };
+$('#copyFasta').onclick = () => copyText(fasta(), $('#afMsg'), 'FASTA copied. Paste it into AlphaFold Server.');
+$('#copySeq1').onclick = () => copyText(S.chains.find(c => c.poly)?.seq || '', $('#fetchMsg'), 'Sequence copied. Paste it into AlphaFold Server, then add partner proteins.');
+
+/* ================= export ================= */
+async function saveFile(blob, name, msgEl){
+  if (dl) { try { await dl.save({ filename: name, data: blob }); if (msgEl) setMsg(msgEl, 'Saved ' + name); } catch (e) { if (msgEl) setMsg(msgEl, e?.code === 'declined' ? 'Save cancelled.' : 'Could not save: ' + (e?.message || e?.code), e?.code !== 'declined'); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); if (msgEl) setMsg(msgEl, 'Saved ' + name);
+}
+function legendItems(){
+  const items = [], by = SET.colorBy;
+  if (by === 'chain') for (const c of S.chains) { if (c.visible && (c.poly || SET.lig)) items.push([c.name, c.color]); }
+  else { const sc = SCHEMES[by]; (sc.rev ? [...sc.bins].reverse() : sc.bins).forEach(b => { if (b.l) items.push([b.l, b.c]); }); }
+  for (const h of S.hl) if (h.label && hlValid(h)) items.push([h.label, h.color]);
+  return items;
+}
+function drawLegend(g, W, H, dark){
+  if (SET.legend === 'off') return; const items = legendItems(); if (!items.length) return;
+  const fs = Math.round(Math.min(W, H * 1.6) / 52 * ({ s: 0.7, m: 1, l: 1.4 }[SET.legendSize] || 1)), pad = fs * 1.2, lh = fs * 1.55;
+  g.font = `600 ${fs}px "Hanken Grotesk", Arial, sans-serif`; g.textBaseline = 'middle';
+  const tw = Math.max(...items.map(i => g.measureText(i[0]).width)) + fs * 1.3, th = items.length * lh;
+  const left = SET.legend[1] === 'l', top = SET.legend[0] === 't';
+  const x0 = left ? pad : W - pad - tw, y0 = top ? pad + lh / 2 : H - pad - th + lh / 2;
+  items.forEach(([name, col], i) => { const y = y0 + i * lh; g.fillStyle = col; g.beginPath(); g.arc(x0 + fs * 0.45, y, fs * 0.42, 0, Math.PI * 2); g.fill(); g.fillStyle = dark ? '#f2f2f5' : '#141416'; g.fillText(name, x0 + fs * 1.3, y); });
+}
+function trimCanvas(cv, transparent){
+  const g = cv.getContext('2d'), { width: W, height: H } = cv, d = g.getImageData(0, 0, W, H).data, bg = hexInt(bgColor()), br = bg >> 16, bgG = (bg >> 8) & 255, bb = bg & 255;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const k = (y * W + x) * 4; const fg = transparent ? d[k + 3] > 8 : Math.abs(d[k] - br) + Math.abs(d[k + 1] - bgG) + Math.abs(d[k + 2] - bb) > 24; if (fg) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  if (x1 < 0) return cv;
+  const m = Math.round(Math.max(W, H) * 0.03); x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W - 1, x1 + m); y1 = Math.min(H - 1, y1 + m);
+  const out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1; out.getContext('2d').drawImage(cv, -x0, -y0); return out;
+}
 async function makeImage(){
   await viewerReady; if (!viewer || !S.loaded) throw new Error('Load a structure first.');
-  const h = viewer.plugin.helpers.viewportScreenshot, sz = $('#exSize').value, trans = $('#exTrans').checked;
-  const [w, ht] = sz === '0' ? [0, 0] : sz.split('x').map(Number);
+  const h = viewer.plugin.helpers.viewportScreenshot, trans = SET.exTrans;
+  const [w, ht] = SET.exSize === '0' ? [0, 0] : SET.exSize.split('x').map(Number);
   h.behaviors.values.next({ ...h.values, transparent: trans, axes: { name: 'off', params: {} }, resolution: w ? { name: 'custom', params: { width: w, height: ht } } : { name: 'viewport', params: {} } });
   const uri = await h.getImageDataUri();
   const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = uri; });
-  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const g = cv.getContext('2d');
-  if (!trans) { g.fillStyle = S.bg; g.fillRect(0, 0, cv.width, cv.height); }
+  let cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; let g = cv.getContext('2d');
+  if (!trans) { g.fillStyle = bgColor(); g.fillRect(0, 0, cv.width, cv.height); }
   g.drawImage(img, 0, 0);
-  if ($('#exLegend').checked) {
-    const items = S.chains.filter(c => c.visible && (c.poly || S.lig)).map(c => [c.name, S.colorBy === 'plddt' && c.poly ? null : c.color]).filter(x => x[1]);
-    if (S.colorBy === 'plddt') items.unshift(...BINS.map(b => ['pLDDT ' + b.l.toLowerCase(), b.c]));
-    for (const hl of S.hl) if (hl.label) items.push([hl.label, hl.color]);
-    const fs = Math.round(cv.width / 55), pad = fs * 1.4;
-    const dark = !trans && (() => { const v = hexInt(S.bg); return ((v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) < 128; })();
-    g.font = `600 ${fs}px "Hanken Grotesk", Arial, sans-serif`; g.textBaseline = 'middle';
-    items.forEach(([name, col], i) => { const y = pad + i * fs * 1.6; g.fillStyle = col; g.beginPath(); g.arc(pad + fs * 0.45, y, fs * 0.45, 0, Math.PI * 2); g.fill(); g.fillStyle = dark ? '#fff' : '#111'; g.fillText(name, pad + fs * 1.3, y); });
-  }
+  if (SET.exTrim) cv = trimCanvas(cv, trans);
+  drawLegend(cv.getContext('2d'), cv.width, cv.height, !trans && bgIsDark());
   return new Promise(res => cv.toBlob(res, 'image/png'));
 }
-const fileName = () => (String(S.m?.title || 'structure').replace(/[^A-Za-z0-9 ._-]+/g, ' ').trim().slice(0, 60) || 'structure') + '.png';
-async function savePng(){
-  const msg = $('#exMsg'); setMsg(msg, 'Rendering image…');
-  try {
-    const blob = await makeImage();
-    if (dl) { try { await dl.save({ filename: fileName(), data: blob }); setMsg(msg, 'Saved ' + fileName()); } catch (e) { setMsg(msg, e?.code === 'declined' ? 'Save cancelled.' : 'Could not save: ' + (e?.message || e?.code), e?.code !== 'declined'); } return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName(); document.body.append(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); setMsg(msg, 'Saved ' + fileName());
-  } catch (e) { setMsg(msg, e.message, true); }
-}
+async function savePng(){ const msg = $('#exMsg'); setMsg(msg, 'Rendering image…'); try { await saveFile(await makeImage(), tidyName(S.m.title) + '.png', msg); } catch (e) { setMsg(msg, e.message, true); } }
 $('#savePng').onclick = savePng; $('#savePng2').onclick = savePng;
-$('#copyPng').onclick = async () => {
-  const msg = $('#exMsg'); setMsg(msg, 'Rendering image…');
-  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': makeImage() })]); setMsg(msg, 'Copied. Paste it straight into PowerPoint.'); }
-  catch (e) { setMsg(msg, 'Copying images is not allowed here. Use Save PNG instead.', true); }
-};
-if (window.claude?.use) window.claude.use('downloads').then(d => { dl = d; }).catch(() => {});
+$('#copyPng').onclick = async () => { const msg = $('#exMsg'); setMsg(msg, 'Rendering image…'); try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': makeImage() })]); setMsg(msg, 'Copied. Paste it straight into PowerPoint.'); } catch { setMsg(msg, 'Copying images is not allowed here. Use Save PNG instead.', true); } };
+$('#batchPng').onclick = () => enqueue(async () => {
+  const msg = $('#exMsg'), back = S.cur, files = [], ovl = S.overlay;
+  S.overlay = false;
+  try {
+    for (let i = 0; i < S.models.length; i++) { setMsg(msg, 'Rendering model ' + (i + 1) + ' of ' + S.models.length + '…'); await selectModel(i, true); const blob = await makeImage(); files.push([String(i + 1).padStart(2, '0') + '_' + tidyName(S.models[i].name.replace(/\.(cif|mmcif|pdb|ent)$/i, '')) + '.png', new Uint8Array(await blob.arrayBuffer())]); }
+    await selectModel(back, true);
+    S.overlay = ovl; if (ovl) await loadStructure(true);
+    await saveFile(new Blob([zipStore(files)], { type: 'application/zip' }), tidyName(S.m.title) + '_all_models.zip', msg);
+  } catch (e) { setMsg(msg, e.message, true); }
+});
+function exportCanvas(W, H, draw, name){ const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); draw(g); cv.toBlob(b => saveFile(b, name, $('#exMsg')), 'image/png'); }
+$('#savePae').onclick = () => { if (!S.m?.pae) return; exportCanvas(1500, 1620, g => { g.font = '600 30px "Hanken Grotesk", Arial'; g.fillStyle = '#141416'; g.textBaseline = 'top'; g.fillText('Predicted aligned error · ' + S.m.title, 60, 24); g.font = '600 22px "Hanken Grotesk", Arial'; drawPaeOn(g, 90, 1380, true); g.font = '22px "Hanken Grotesk", Arial'; g.fillStyle = '#5d5d66'; g.textAlign = 'left'; g.fillText('Scored residue →', 90, 1490); g.save(); g.translate(40, 1470); g.rotate(-Math.PI / 2); g.fillText('Aligned residue →', 0, 0); g.restore(); const gr = g.createLinearGradient(700, 0, 1400, 0); [[0, '#0d5e30'], [0.33, '#5aa96b'], [0.66, '#cde8c9'], [1, '#ffffff']].forEach(([o, c]) => gr.addColorStop(o, c)); g.fillStyle = gr; g.fillRect(700, 1500, 700, 26); g.strokeStyle = '#ccc'; g.strokeRect(700, 1500, 700, 26); g.fillStyle = '#5d5d66'; g.fillText('0 Å', 700, 1540); g.textAlign = 'right'; g.fillText('30 Å expected position error', 1400, 1540); }, tidyName(S.m.title) + '_PAE.png'); };
+$('#savePl').onclick = () => { if (!S.hasPlddt) return; exportCanvas(2400, 700, g => { g.font = '600 30px "Hanken Grotesk", Arial'; g.fillStyle = '#141416'; g.textBaseline = 'top'; g.fillText('pLDDT per residue · ' + S.m.title, 70, 10); drawPlddtOn(g, 2400, 700, true); }, tidyName(S.m.title) + '_pLDDT.png'); };
 
-/* ---------- file input + drag and drop ---------- */
+/* ---------- spinning movie (WebCodecs H.264 + MP4) ---------- */
+let movCancel = false;
+const V = { sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] };
+const rot = (v, k, a) => { const c = Math.cos(a), s = Math.sin(a), kv = V.cross(k, v), kd = V.dot(k, v) * (1 - c); return [v[0] * c + kv[0] * s + k[0] * kd, v[1] * c + kv[1] * s + k[1] * kd, v[2] * c + kv[2] * s + k[2] * kd]; };
+$('#cancelMov').onclick = () => { movCancel = true; };
+$('#saveMov').onclick = () => enqueue(saveMovie);
+async function saveMovie(){
+  const msg = $('#movMsg'), prog = $('#movProg');
+  try {
+    await viewerReady; if (!viewer || !S.loaded) throw new Error('Load a structure first.');
+    if (!('VideoEncoder' in window)) throw new Error('Movie export needs a recent Chrome or Edge (it uses the browser’s built-in video encoder).');
+    if (!window.Mp4Muxer) { setMsg(msg, 'Loading the movie writer…'); await loadScript(MP4MUX); }
+    const [W, H] = SET.movSize.split('x').map(Number), fps = 30, N = fps * (+SET.movLen || 8);
+    const cfg = { codec: W > 1920 ? 'avc1.640033' : 'avc1.640028', width: W, height: H, bitrate: W > 1920 ? 35e6 : W > 1280 ? 12e6 : 6e6, framerate: fps };
+    const sup = await VideoEncoder.isConfigSupported(cfg).catch(() => ({ supported: false }));
+    if (!sup.supported) throw new Error('Your browser cannot encode this movie size. Try 1920 × 1080.');
+    const wasSpin = spinning; if (spinning) { spinning = false; applyLight(); }
+    movCancel = false; $('#saveMov').disabled = true; $('#cancelMov').classList.remove('hidden'); prog.classList.remove('hidden');
+    const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: fps }, fastStart: 'in-memory' });
+    let encErr = null; const enc = new VideoEncoder({ output: (ch, meta) => muxer.addVideoChunk(ch, meta), error: e => { encErr = e; } });
+    enc.configure(cfg);
+    const pl = viewer.plugin, h = pl.helpers.viewportScreenshot, prev = h.values, cam = pl.canvas3d.camera, s0 = cam.getSnapshot();
+    h.behaviors.values.next({ ...h.values, transparent: false, axes: { name: 'off', params: {} }, resolution: { name: 'custom', params: { width: W, height: H } } });
+    const up0 = V.norm(s0.up), axis = SET.movAxis === 'y' ? up0 : V.norm(V.cross(V.sub(s0.target, s0.position), up0)), off0 = V.sub(s0.position, s0.target);
+    const RT = { shouldUpdate: false, isSynchronous: false, update: async () => {} }, t0 = performance.now(), dark = bgIsDark();
+    try {
+      for (let f = 0; f < N; f++) {
+        if (movCancel) throw new Error('Movie cancelled.');
+        const a = SET.movTurn === 'full' ? 2 * Math.PI * f / N : (30 * Math.PI / 180) * Math.sin(2 * Math.PI * f / N);
+        cam.setState({ ...s0, position: V.add(s0.target, rot(off0, axis, a)), up: rot(up0, axis, a) }, 0);
+        await h.draw(RT);
+        if (SET.legend !== 'off') drawLegend(h.canvas.getContext('2d'), W, H, dark);
+        const fr = new VideoFrame(h.canvas, { timestamp: Math.round(f * 1e6 / fps), duration: Math.round(1e6 / fps) });
+        enc.encode(fr, { keyFrame: f % (fps * 2) === 0 }); fr.close();
+        while (enc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 8));
+        if (encErr) throw encErr;
+        prog.firstElementChild.style.width = ((f + 1) / N * 100).toFixed(1) + '%';
+        const left = (performance.now() - t0) / (f + 1) * (N - f - 1) / 1000;
+        if (f % 5 === 0) setMsg(msg, `Rendering frame ${f + 1} of ${N}${f > 10 ? ` · about ${Math.ceil(left)} s left` : ''}…`);
+      }
+      await enc.flush(); muxer.finalize();
+      await saveFile(new Blob([muxer.target.buffer], { type: 'video/mp4' }), tidyName(S.m.title) + '_spin.mp4', msg);
+    } finally {
+      try { enc.close(); } catch {}
+      cam.setState(s0, 0); h.behaviors.values.next(prev);
+      if (wasSpin) { spinning = true; applyLight(); }
+    }
+  } catch (e) { setMsg(msg, e.message || String(e), true); }
+  finally { $('#saveMov').disabled = false; $('#cancelMov').classList.add('hidden'); prog.classList.add('hidden'); prog.firstElementChild.style.width = '0'; }
+}
+
+/* ---------- sessions ---------- */
+$('#saveSession').onclick = async () => {
+  if (!S.m) return; const m = S.m;
+  const pae = m.pae ? { n: m.pae.n, data: Array.from(m.pae.a, v => Math.round(v * 100) / 100) } : null;
+  const o = { app: 'FoldView', version: 1, saved: new Date().toString(), model: { name: m.name, title: m.title, source: m.source, format: m.format, text: m.text, afdb: m.afdb || null, summary: m.summary || null, scores: m.scores || null, pae, tokCh: m.tokCh, tokRes: m.tokRes, cmax: m.cmax ? Array.from(m.cmax, v => Math.round(v * 1000) / 1000) : null },
+    chains: S.chains.map(c => ({ id: c.id, name: c.name, color: c.color, visible: c.visible })), hl: S.hl, look: Object.fromEntries(LOOK_KEYS.map(k => [k, SET[k]])), camera: viewer?.plugin?.canvas3d?.camera.getSnapshot() || null };
+  await saveFile(new Blob([JSON.stringify(o)], { type: 'application/json' }), tidyName(m.title) + '.foldview.json', $('#exMsg'));
+};
+async function loadSession(text){
+  let o; try { o = JSON.parse(text); } catch { setMsg($('#openMsg'), 'This session file could not be read.', true); return; }
+  if (o.app !== 'FoldView') { setMsg($('#openMsg'), 'This is not a FoldView session file.', true); return; }
+  status('Opening session…');
+  const sm = o.model, p = await analyseAsync({ text: sm.text, format: sm.format });
+  const model = { ...p, name: sm.name, title: sm.title, source: sm.source + ' · saved session', format: sm.format, text: sm.text, afdb: sm.afdb, summary: sm.summary, scores: sm.scores || p.scores, pae: sm.pae ? { n: sm.pae.n, a: new Float32Array(sm.pae.data) } : null, tokCh: sm.tokCh, tokRes: sm.tokRes, cmax: sm.cmax ? new Float32Array(sm.cmax) : null };
+  Object.assign(SET, o.look || {}); saveSet();
+  S.models = []; S.cmp = null; S.overlay = false; $('#modelPick').classList.add('hidden');
+  (o.chains || []).forEach(x => { const c = model.chains.find(c => c.id === x.id); if (c) { c.defName = x.name; } });
+  await showModel(model, false);
+  (o.chains || []).forEach(x => { const c = S.chains.find(c => c.id === x.id); if (c) { c.name = x.name; c.color = x.color; c.visible = x.visible; } });
+  S.hl = o.hl || []; S.initial = snap(); renderAll(); await loadStructure(true);
+  if (o.camera && viewer) { try { viewer.plugin.canvas3d.camera.setState(o.camera, 0); } catch {} }
+  setMsg($('#openMsg'), 'Session opened: ' + sm.title);
+}
+
+/* ================= files in: buttons + drag and drop ================= */
 $('#pickFiles').onclick = () => $('#fileIn').click();
 $('#pickDir').onclick = () => $('#dirIn').click();
 $('#fileIn').onchange = e => { const f = [...e.target.files]; e.target.value = ''; enqueue(() => openFiles(f)); };
@@ -803,19 +1537,30 @@ async function entriesToFiles(items){
   return out;
 }
 let dragDepth = 0;
-document.addEventListener('dragenter', e => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; dragDepth++; $('#stage').classList.add('over'); $('#drop').classList.add('over'); });
-document.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#stage').classList.remove('over'); $('#drop').classList.remove('over'); } });
+const dragOn = on => { $('#stage').classList.toggle('over', on); $('#drop').classList.toggle('over', on); };
+document.addEventListener('dragenter', e => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; dragDepth++; dragOn(true); });
+document.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; dragOn(false); } });
 document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', async e => {
-  e.preventDefault(); dragDepth = 0; $('#stage').classList.remove('over'); $('#drop').classList.remove('over');
-  const items = [...(e.dataTransfer?.items || [])].filter(i => i.kind === 'file');
-  let files = [];
+  e.preventDefault(); dragDepth = 0; dragOn(false);
+  const items = [...(e.dataTransfer?.items || [])].filter(i => i.kind === 'file'); let files = [];
   try { files = items.length && items[0].webkitGetAsEntry ? await entriesToFiles(items) : [...e.dataTransfer.files]; } catch { files = [...e.dataTransfer.files]; }
   if (files.length) enqueue(() => openFiles(files));
 });
 
-/* inside the Claude viewer, web requests are blocked: start on the Open tab */
-setTimeout(() => { if (window.claude) { tab('Open'); setMsg($('#fetchMsg'), blockedText, true); } }, 0);
+/* ================= start-up ================= */
+for (const d of $$('details.sec')) { const k = 'fv-open-' + d.dataset.k, v = store.get(k); if (v != null) d.open = v; d.addEventListener('toggle', () => { store.set(k, d.open); if (d.open) { drawPae(); drawPlddt(); } }); }
+applyTheme(); renderLook();
+new MutationObserver(() => refreshThemeBits()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+if (window.claude?.use) window.claude.use('downloads').then(d => { dl = d; }).catch(() => {});
+const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)).trim(); if (h && ACC.test(h) && h.toUpperCase() !== S.m?.afdb) { $('#q').value = h.toUpperCase(); enqueue(() => doFetch(h.toUpperCase())); } };
+addEventListener('hashchange', fromHash); fromHash();
+setTimeout(() => { if (window.claude && !location.hash) { tab('Open'); setMsg($('#fetchMsg'), blockedText, true); } }, 0);
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#installBtn').classList.remove('hidden'); });
+$('#installBtn').onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch {} installEvt = null; $('#installBtn').classList.add('hidden'); };
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => {});
+$('#brand').onclick = e => e.preventDefault();
 }
 </script>
 </body>
